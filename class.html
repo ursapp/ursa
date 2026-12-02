@@ -8100,10 +8100,10 @@
     // ------------------------------------------------------------
     // EXAMENS
     // ------------------------------------------------------------
-    // Le bouton "Planifier examen" n'apparaît que lorsque 90 % des heures de
+    // Le bouton "Planifier examen" n'apparaît que lorsque 70 % des heures de
     // regroupement de la classe (cible heuresRegEtudiant) sont ÉCOULÉES (dates
     // passées, pas simplement planifiées). Masqué aussi si la classe est facturée.
-    const EXAM_SEUIL_REG_ECOULE = 0.9;
+    const EXAM_SEUIL_REG_ECOULE = 0.7;
     function updateExamBtnVisibility() {
       const btn = document.getElementById("exam_btn_planifier");
       if (!btn) return;
