@@ -4,12 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PFE — URSAPP</title>
+  <link rel="icon" type="image/png" href="ursapp.png" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/navbar.css" />
+  <link rel="stylesheet" href="css/spinner.css" />
+  <script src="js/spinner.js"></script>
   <style>
     [hidden] { display: none !important; }
 
@@ -38,12 +41,15 @@
       background: var(--color_paper_raised);
       color: var(--text_primary);
     }
+    .classe_form_grid .matiere_form_actions {
+      grid-column: 1 / -1;
+    }
 
     .classe_semestre_group { display: grid; grid-template-columns: 80px 1fr; gap: var(--space_2); }
 
     .inscrits_check_list { max-height: 50vh; overflow-y: auto; border: 1px solid var(--border_soft); border-radius: var(--radius_sm); }
     .inscrits_check_list table { width: 100%; border-collapse: collapse; }
-    .inscrits_check_list th, .inscrits_check_list td { padding: var(--space_2); border-bottom: 1px solid var(--border_soft); text-align: left; font-size: var(--fs_sm); }
+    .inscrits_check_list th, .inscrits_check_list td { padding: var(--row_py) var(--row_px); border-bottom: 1px solid var(--border_soft); text-align: left; font-size: var(--fs_sm); }
     .inscrits_import_hint, .inscrits_source_info { font-size: var(--fs_sm); color: var(--text_secondary); margin-bottom: var(--space_2); }
     .inscrits_toggle_all { margin-bottom: var(--space_2); }
 
@@ -52,6 +58,18 @@
     .matiere_form_grid .matiere_code { grid-column: span 1; }
     .matiere_form_grid .matiere_nom { grid-column: span 5; }
     .matiere_form_grid .matiere_enseignant_field { grid-column: span 6; }
+    #ens_add_container { display: contents; }
+    #ens_add_container[hidden] { display: none; }
+    .matiere_form_grid .ens_new_cin,
+    .matiere_form_grid .ens_new_prenom,
+    .matiere_form_grid .ens_new_nom,
+    .matiere_form_grid .ens_new_telephone,
+    .matiere_form_grid .ens_new_role,
+    .matiere_form_grid .ens_new_banque { grid-column: span 2; }
+    .matiere_form_grid .ens_new_email,
+    .matiere_form_grid .ens_new_adresse,
+    .matiere_form_grid .ens_new_rib { grid-column: span 4; }
+    .matiere_form_grid .ens_new_fonction { grid-column: 1 / -1; }
     #fint_add_container { display: contents; }
     #fint_add_container[hidden] { display: none; }
     .matiere_form_grid label { display: flex; flex-direction: column; gap: var(--space_1); font-size: var(--fs_sm); color: var(--text_secondary); }
@@ -62,24 +80,25 @@
        Coordination, etc.) reste au milieu — indépendamment de l'ordre des
        boutons dans le HTML, grâce à `order` + marges auto. */
     .matiere_form_actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space_3); margin-top: var(--space_4); padding-top: var(--space_4); border-top: 1px solid var(--border_soft); }
-    .matiere_form_actions .btn_danger { order: -1; margin-right: auto; }
-    .matiere_form_actions button[type="submit"] { order: 1; margin-left: auto; }
 
     .print_modal_hint { color: var(--text_secondary); font-size: var(--fs_sm); margin-bottom: var(--space_3); }
     .print_check { display: flex; align-items: center; gap: var(--space_2); padding: var(--space_2) 0; cursor: pointer; }
     .print_check input { width: auto; }
 
-    .inscrits_table thead th { position: -webkit-sticky; position: sticky; top: calc(var(--navbar_height) + var(--btns-metiers-height, 0px) + var(--infos-metiers-height, 0px) + var(--inscrits-header-height, 0px)); background: var(--color_paper_raised); z-index: 20; box-shadow: 0 1px 0 var(--border_soft); }
-    .frais_table thead th { position: -webkit-sticky; position: sticky; top: calc(var(--navbar_height) + var(--btns-metiers-height, 0px) + var(--infos-metiers-height, 0px) + var(--frais-header-height, 0px)); background: var(--color_paper_raised); z-index: 20; box-shadow: 0 1px 0 var(--border_soft); }
+    /* Sticky thead des tableaux de section (Inscrits, Frais de
+       coordination) : désormais géré par la règle générique
+       .block_metiers .data_table thead th (layout.css) + la mesure de
+       hauteur par section (js/sticky_metiers.js, wireBlockHeaderHeights /
+       --block-header-h). */
     .frais_total_col { text-align: center; vertical-align: middle; font-weight: 600; }
 
-    .block_metiers_header { scroll-margin-top: calc(var(--navbar_height, 0px) + var(--btns-metiers-height, 0px) + var(--infos-metiers-height, 0px)); }
     .info_icon_hint { display: inline-flex; align-items: center; gap: 4px; color: var(--text_secondary); font-size: var(--fs_sm); }
     .info_icon_hint i { color: var(--color_teal_light); font-size: 14px; }
   </style>
   <script src="js/session.js"></script>
+  <script src="js/permissions.js"></script>
 </head>
-<body>
+<body data-no-dirty>
 
   <header class="navbar navbar_metier">
     <div class="page_title_group">
@@ -87,38 +106,39 @@
       <h1 class="page_title">Projets de fin d'études</h1>
     </div>
     <div class="navbar_status" id="navbar_status">
-      <span class="loading_state navbar_load" id="navbar_loading" hidden>Chargement...</span>
+      <span class="spinner spinner_sm navbar_load" id="navbar_loading" hidden role="status" aria-label="Chargement"></span>
       <span class="navbar_alert" id="navbar_alert_save" hidden>
-        <i class="bi bi-exclamation-triangle-fill"></i> Données à sauvegarder !
+        <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
       </span>
     </div>
     <div class="navbar_actions">
-      <span class="navbar_breadcrumb">
-        <a href="index.html">Accueil</a> <i class="bi bi-chevron-right"></i>
-        <a href="pp.html#classes">Promotion professionnelle</a> <i class="bi bi-chevron-right"></i>
-        PFE
-      </span>
-      <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
-        <i class="bi bi-box-arrow-right"></i>
-      </button>
+      <div class="navbar_actions_col">
+        <span class="navbar_breadcrumb">
+          <a href="index.html">Accueil</a> <i class="bi bi-chevron-right"></i>
+          <a href="pp.html#classes">Promotion professionnelle</a> <i class="bi bi-chevron-right"></i>
+          PFE
+        </span>
+        <div class="navbar_btns">
+          <a href="pp.html#classes" class="btn_ghost btn_retour" id="class_btn_retour"><i class="bi bi-arrow-return-left"></i> Retour</a>
+          <button type="button" class="btn_primary" id="class_btn_editer">
+            <i class="bi bi-pencil-square"></i> Editer
+          </button>
+          <button type="button" class="btn_success" id="class_btn_enregistrer">
+            <i class="bi bi-check-lg"></i> Enregistrer
+          </button>
+          <button type="button" class="btn_info" id="class_btn_imprimer">
+            <i class="bi bi-printer"></i> Imprimer
+          </button>
+          <button type="button" class="btn_real" id="class_btn_generer">
+            <i class="bi bi-briefcase"></i> facturation
+          </button>
+          <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
-
-  <div class="btns_metiers">
-    <a href="pp.html#classes" class="btn_ghost btn_retour" id="class_btn_retour"><i class="bi bi-arrow-return-left"></i> Retour</a>
-    <button type="button" class="btn_primary" id="class_btn_editer">
-      <i class="bi bi-pencil-square"></i> Editer
-    </button>
-    <button type="button" class="btn_success" id="class_btn_enregistrer">
-      <i class="bi bi-save"></i> Enregistrer
-    </button>
-    <button type="button" class="btn_info" id="class_btn_imprimer">
-      <i class="bi bi-printer"></i> Imprimer
-    </button>
-    <button type="button" class="btn_real" id="class_btn_generer">
-      <i class="bi bi-briefcase"></i> facturation
-    </button>
-  </div>
 
   <div class="infos_metiers" id="classe_infos">
     <span class="infos_metiers_item">Etablissement : <span data-field="partenairePP">----</span></span>
@@ -131,7 +151,7 @@
 
   <main class="app_content app_content_metier">
     <!-- MODALE SÉLECTION DES SECTIONS À IMPRIMER -->
-    <div class="modal_overlay" id="print_modal">
+    <div class="modal_overlay" id="print_modal" data-no-dirty>
       <div class="modal_dialog">
         <div class="modal_header">
           <h3>Imprimer</h3>
@@ -145,10 +165,10 @@
             </button>
             <label class="print_check"><input type="checkbox" name="print_section" value="fiche" checked> Fiche signalétique</label>
             <label class="print_check"><input type="checkbox" name="print_section" value="inscrits" checked> Liste des inscrits</label>
-            <label class="print_check"><input type="checkbox" name="print_section" value="encadrements" checked> Encadrants et sujets PFE</label>
+            <label class="print_check"><input type="checkbox" name="print_section" value="encadrements" checked> Plan d'étude</label>
             <label class="print_check"><input type="checkbox" name="print_section" value="soutenances" checked> Soutenances</label>
             <div class="matiere_form_actions">
-              <button type="submit" class="btn_success"><i class="bi bi-printer"></i> Imprimer la sélection</button>
+              <button type="submit" class="btn_info"><i class="bi bi-printer"></i> Imprimer la sélection</button>
             </div>
           </form>
         </div>
@@ -205,6 +225,7 @@
                 <option value="Prévue">Prévue</option>
                 <option value="En cours">En cours</option>
                 <option value="Close">Clôturée</option>
+                <option value="Facturée" id="classe_etat_facturee">Facturée</option>
               </select>
             </label>
             <label id="label_date_debut" hidden>Date début de formation
@@ -304,7 +325,7 @@
       </div>
 
       <!-- MODALE RÉCUPÉRATION DEPUIS LE SEMESTRE PRÉCÉDENT -->
-      <div class="modal_overlay" id="inscrits_precedent_modal">
+      <div class="modal_overlay" id="inscrits_precedent_modal" data-no-dirty>
         <div class="modal_dialog modal_lg">
           <div class="modal_header">
             <h3>Récupérer des étudiants</h3>
@@ -331,7 +352,7 @@
       </div>
 
       <!-- MODALE APERÇU IMPORT XLSX -->
-      <div class="modal_overlay" id="inscrits_import_modal">
+      <div class="modal_overlay" id="inscrits_import_modal" data-no-dirty>
         <div class="modal_dialog modal_lg">
           <div class="modal_header">
             <h3>Importer une liste xlsx</h3>
@@ -370,7 +391,7 @@
         </thead>
         <tbody id="inscrits_table_body"></tbody>
       </table>
-      <div class="empty_state" id="inscrits_empty">
+      <div class="empty_state" id="inscrits_empty" hidden>
         <i class="bi bi-inbox"></i>Aucun étudiant inscrit. Ajoutez-en manuellement, importez un fichier xlsx, ou récupérez la liste du semestre précédent.
       </div>
     </section>
@@ -468,7 +489,7 @@
       </div>
 
       <!-- MODALE RÉCUPÉRATION DEPUIS LE SEMESTRE PRÉCÉDENT -->
-      <div class="modal_overlay" id="frais_precedent_modal">
+      <div class="modal_overlay" id="frais_precedent_modal" data-no-dirty>
         <div class="modal_dialog modal_lg">
           <div class="modal_header">
             <h3>Récupérer des intervenants</h3>
@@ -506,24 +527,24 @@
             <th>Total brut</th>
             <th>RIB</th>
             <th>Banque</th>
-            <th>Actions</th>
+            <th id="frais_actions_th">Actions</th>
           </tr>
         </thead>
         <tbody id="frais_table_body"></tbody>
       </table>
-      <div class="empty_state" id="frais_empty">
+      <div class="empty_state" id="frais_empty" hidden>
         <i class="bi bi-inbox"></i>Aucun intervenant ajouté.
       </div>
     </section>
     <!-- ENCADREMENTS & SUJETS PFE -->
-    <section id="encadrements" class="block_metiers is_collapsed">
+    <section id="encadrements" class="block_metiers block_metiers_accordion is_collapsed">
       <div class="block_metiers_header">
-        <h3>Encadrants &amp; sujets PFE</h3>
+        <h3>Plan d'étude</h3>
         <span class="block_metiers_status">
-          <strong id="enc_total">0</strong> sujet(s)
+          <span id="enc_total_label">aucun module</span>
         </span>
         <button type="button" class="btn_info no_mobile" id="enc_btn_nouveau">
-          <i class="bi bi-plus-lg"></i> Nouveau sujet
+          <i class="bi bi-plus-lg"></i> Ajouter un module
         </button>
         <button type="button" class="btn_info section_toggle_btn" id="enc_btn_hide" title="Développer la section" aria-label="Développer la section">
           <i class="bi bi-chevron-down"></i>
@@ -533,44 +554,68 @@
       <div class="modal_overlay" id="encadrement_modal">
         <div class="modal_dialog">
           <div class="modal_header">
-            <h3>Sujet de PFE</h3>
+            <h3>Module</h3>
             <button type="button" class="modal_close" data-modal-close><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="modal_body">
-            <form id="encadrement_form" class="classe_form_grid">
+            <form id="encadrement_form" class="matiere_form">
               <input type="hidden" id="encadrement_index" />
-              <label>Étudiant
-                <select id="encadrement_etudiant" required></select>
-              </label>
-              <label>Intitulé du sujet
-                <input type="text" id="encadrement_sujet" required />
-              </label>
-              <label>Encadrant académique
-                <select id="encadrement_encadrant"></select>
-              </label>
-              <label>Organisme d'accueil
-                <input type="text" id="encadrement_organisme" />
-              </label>
-              <label>Encadrant professionnel
-                <input type="text" id="encadrement_encadrant_pro" />
-              </label>
-              <label>Date de début
-                <input type="date" id="encadrement_date_debut" />
-              </label>
-              <label>Date de fin
-                <input type="date" id="encadrement_date_fin" />
-              </label>
-              <label>État
-                <select id="encadrement_etat">
-                  <option value="Proposé">Proposé</option>
-                  <option value="Validé">Validé</option>
-                  <option value="En cours">En cours</option>
-                  <option value="Déposé">Déposé</option>
-                </select>
-              </label>
+              <div class="matiere_form_grid">
+                <label class="matiere_code">Code module
+                  <input type="text" id="encadrement_code" />
+                </label>
+                <label class="matiere_nom">Module
+                  <input type="text" id="encadrement_matiere" required />
+                </label>
+                <label class="matiere_enseignant_field">Étudiant(s)
+                  <div class="inscrits_check_list" id="encadrement_etudiants_list"></div>
+                </label>
+                <!-- Encadrant : même système que "Enseignant" dans class.html —
+                     select alimenté depuis la base "ensform" + "+ Nouveau
+                     enseignant..." qui affiche l'ajout rapide ci-dessous. -->
+                <label class="matiere_enseignant_field">Encadrant
+                  <select id="encadrement_encadrant"></select>
+                </label>
+                <div id="ens_add_container" hidden>
+                  <label class="ens_new_cin">CIN
+                    <input type="text" id="ens_new_cin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8 chiffres" />
+                  </label>
+                  <label class="ens_new_prenom">Prénom
+                    <input type="text" id="ens_new_prenom" />
+                  </label>
+                  <label class="ens_new_nom">Nom
+                    <input type="text" id="ens_new_nom" />
+                  </label>
+                  <label class="ens_new_telephone">Téléphone
+                    <input type="tel" id="ens_new_telephone" required />
+                  </label>
+                  <label class="ens_new_email">Email
+                    <input type="email" id="ens_new_email" required />
+                  </label>
+                  <label class="ens_new_adresse">Adresse
+                    <input type="text" id="ens_new_adresse" required minlength="15" placeholder="Adresse personnelle complète (rue, ville...)" title="Adresse personnelle complète : au moins 15 caractères" />
+                  </label>
+                  <label class="ens_new_role">Rôle
+                    <select id="ens_new_role">
+                      <option value="Enseignant">Enseignant</option>
+                      <option value="Coordinateur">Coordinateur</option>
+                      <option value="Enseignant;Coordinateur">Enseignant et coordinateur</option>
+                    </select>
+                  </label>
+                  <label class="ens_new_banque">Banque
+                    <input type="text" id="ens_new_banque" />
+                  </label>
+                  <label class="ens_new_rib">RIB
+                    <input type="text" id="ens_new_rib" inputmode="numeric" pattern="[0-9]{20}" maxlength="20" placeholder="20 chiffres" />
+                  </label>
+                  <label class="ens_new_fonction">Fonction (utilisée dans le mémoire de coordination)
+                    <input type="text" id="ens_new_fonction" placeholder="Ex. Coordinateur pédagogique" />
+                  </label>
+                </div>
+              </div>
               <div class="matiere_form_actions">
                 <button type="button" class="btn_danger" id="encadrement_btn_supprimer" hidden>
-                  <i class="bi bi-trash"></i> Supprimer
+                  <i class="bi bi-trash3"></i> Supprimer
                 </button>
                 <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
               </div>
@@ -579,35 +624,39 @@
         </div>
       </div>
 
-      <table class="inscrits_table">
+      <table class="data_table plan_table">
         <thead>
           <tr>
-            <th>#</th>
-            <th>Étudiant</th>
-            <th>Sujet</th>
-            <th>Encadrant académique</th>
-            <th>Organisme</th>
-            <th>Encadrant pro.</th>
-            <th>État</th>
+            <th>Code</th>
+            <th>Matière</th>
+            <th>Etudiant(s)</th>
+            <th>FI</th>
+            <th>Tutorat</th>
+            <th>Reg. classe</th>
+            <th>Reg. G1</th>
+            <th>Reg. G2</th>
+            <th>Éval</th>
+            <th>Total % FI</th>
+            <th>Encadrant</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody id="enc_table_body"></tbody>
       </table>
       <div class="empty_state" id="enc_empty">
-        <i class="bi bi-inbox"></i>Aucun sujet de PFE enregistré.
+        <i class="bi bi-inbox"></i>Aucune matière enregistrée.
       </div>
     </section>
 
     <!-- SOUTENANCES -->
-    <section id="soutenances" class="block_metiers is_collapsed">
+    <section id="soutenances" class="block_metiers block_metiers_accordion is_collapsed">
       <div class="block_metiers_header">
         <h3>Soutenances</h3>
         <span class="block_metiers_status">
-          <strong id="sout_total">0</strong> soutenance(s)
+          <span id="sout_total_label">aucune soutenance</span>
         </span>
         <button type="button" class="btn_info no_mobile" id="sout_btn_nouveau">
-          <i class="bi bi-plus-lg"></i> Planifier une soutenance
+          <i class="bi bi-calendar4-event"></i> Planifier une soutenance
         </button>
         <button type="button" class="btn_info section_toggle_btn" id="sout_btn_hide" title="Développer la section" aria-label="Développer la section">
           <i class="bi bi-chevron-down"></i>
@@ -652,7 +701,7 @@
               </label>
               <div class="matiere_form_actions">
                 <button type="button" class="btn_danger" id="soutenance_btn_supprimer" hidden>
-                  <i class="bi bi-trash"></i> Supprimer
+                  <i class="bi bi-trash3"></i> Supprimer
                 </button>
                 <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
               </div>
@@ -683,10 +732,35 @@
     </section>
   </main>
 
+  <!-- Alerte bas-droite : enseignants sans banque / RIB (libellé au survol) -->
+  <style>
+    #alerte_ens_bancaire { position: fixed; right: 20px; bottom: 20px; z-index: 900; }
+    #alerte_ens_bancaire[hidden] { display: none; }
+    #alerte_ens_bancaire .alerte_ens_icone {
+      width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: #fee2e2; border: 2px solid #dc2626; color: #dc2626; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: help;
+    }
+    #alerte_ens_bancaire .alerte_ens_icone svg { display: block; width: 24px; height: 24px; fill: currentColor; transform: translateY(-1px); }
+    #alerte_ens_bancaire .alerte_ens_tip {
+      display: none; position: absolute; right: 0; bottom: 54px; width: max-content; max-width: 320px;
+      background: #1f2937; color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35); text-align: left;
+    }
+    #alerte_ens_bancaire:hover .alerte_ens_tip { display: block; }
+    #alerte_ens_bancaire .alerte_ens_tip ul { margin: 4px 0 0; padding-left: 18px; }
+  </style>
+  <div id="alerte_ens_bancaire" hidden>
+    <div class="alerte_ens_icone">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>
+    </div>
+    <div class="alerte_ens_tip" id="alerte_ens_bancaire_tip" role="tooltip"></div>
+  </div>
+
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/modal_forms.js"></script>
   <script src="js/sticky_metiers.js"></script>
+  <script src="js/section_toggles.js"></script>
   <script>
     // ************************************************************
     // PFE — Encadrements, soutenances, inscrits et frais de coordination
@@ -712,12 +786,45 @@
       document.getElementById('navbar_alert_save').hidden = !hasChanges;
     }
 
+    // Alerte bas-droite : enseignants dont la Banque et/ou le RIB manquent
+    // dans la base ensform. Libellé affiché au survol (CSS).
+    let ensFormCharge = false;
+    function majAlerteEnseignants() {
+      const box = document.getElementById("alerte_ens_bancaire");
+      const tip = document.getElementById("alerte_ens_bancaire_tip");
+      if (!box || !tip) return;
+      if (!ensFormCharge) { box.hidden = true; return; }
+      const manque = (rec, bq, rb) => !String((rec && rec["Banque"]) || bq || "").trim() || !String((rec && rec["RIB"]) || rb || "").trim();
+      const trouver = (nom) => (ensFormCache || []).find((e) => nomCompletEns(e) === nom);
+      const noms = [...new Set([...(encadrements || []).map((e) => e.encadrant), ...(soutenances || []).flatMap((x) => [x.president, x.rapporteur, x.encadrant])].filter(Boolean))];
+      const incomplets = noms.filter((nom) => {
+        const rec = trouver(nom);
+        return !rec || manque(rec);
+      });
+      // Intervenants de coordination : banque/RIB de la base ensform, à défaut ceux saisis sur la ligne.
+      (intervenants || []).forEach((it) => {
+        if (!it || !it.nom || incomplets.includes(it.nom)) return;
+        if (manque(trouver(it.nom), it.banque, it.rib)) incomplets.push(it.nom);
+      });
+      if (incomplets.length === 0) { box.hidden = true; return; }
+      tip.innerHTML = `Banque et/ou RIB manquant pour :<ul>${incomplets.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`;
+      box.hidden = false;
+    }
+
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
     }
 
     function capitaliserPremiereLettre(value) {
       return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+    }
+
+    // Base "ensform" : Prénom et Nom sont deux colonnes distinctes
+    // (CIN | Prénom | Nom | Rôle | Coordonnées | Banque | RIB | Fonction).
+    function nomCompletEns(rec) {
+      const prenom = (rec && rec["Prénom"]) || "";
+      const nom = (rec && rec["Nom"]) || "";
+      return prenom ? `${prenom} ${nom}` : nom;
     }
 
     function formatDateFr(isoStr) {
@@ -742,6 +849,35 @@
         if (breadcrumb) breadcrumb.hidden = true;
         const eyebrow = document.querySelector(".page_eyebrow");
         if (eyebrow) eyebrow.textContent = "COORD · COORDINATION";
+        // Déconnexion (session coordination) : efface urs_coord_user puis retour à coord.html.
+        const btnLogout = document.getElementById("navbar_btn_logout");
+        if (btnLogout) {
+          btnLogout.hidden = false;
+          btnLogout.addEventListener("click", () => {
+            const alerte = document.getElementById("navbar_alert_save");
+            if (alerte && !alerte.hidden && !confirm("Des données ne sont pas enregistrées. Se déconnecter quand même ?")) return;
+            try {
+              localStorage.removeItem("urs_coord_user");
+              sessionStorage.removeItem("urs_coord_user");
+            } catch (err) { /* stockage indisponible : on redirige quand même */ }
+            window.location.href = "coord.html";
+          });
+        }
+        // "Facturée" est un état réservé à l'admin (pp) : le coordinateur
+        // ne peut pas le choisir dans la liste (option masquée +
+        // désactivée), mais l'option reste dans le DOM pour que la valeur
+        // se charge et s'affiche correctement si l'admin a déjà facturé la
+        // classe (voir chargerClasseExistante : etatSelect.value = c.etat).
+        const optFacturee = document.getElementById("classe_etat_facturee");
+        if (optFacturee) { optFacturee.hidden = true; optFacturee.disabled = true; }
+      }
+
+      // Comme class.html : la création de classe se fait exclusivement depuis
+      // pp.html ; sans fileId il n'y a rien à afficher -> retour à la page d'origine.
+      if (!fileId) {
+        alert("Aucune classe sélectionnée. Ouvrez une classe depuis la liste.");
+        window.location.href = CLASS_GUEST_MODE ? "coord.html" : "pp.html#classes";
+        return;
       }
 
       document.getElementById("navbar_loading").hidden = false;
@@ -750,6 +886,7 @@
 
         if (fileId) {
           await chargerClasseExistante(fileId);
+          majAlerteEnseignants();
         } else {
           renderEtudiants();
           renderFrais();
@@ -757,12 +894,18 @@
           renderSoutenances();
           actualiserInfosFiche();
           updateDateVisibility();
+          updateAjoutButtonsVisibility();
+          updateFraisActionsVisibility();
+          updateFacturationBtnVisibility();
           openFormModal("classe_fiche_modal", "classe_fiche_form");
           return;
         }
 
         actualiserInfosFiche();
         updateDateVisibility();
+        updateAjoutButtonsVisibility();
+        updateFraisActionsVisibility();
+        updateFacturationBtnVisibility();
       } finally {
         document.getElementById("navbar_loading").hidden = true;
       }
@@ -774,31 +917,21 @@
     // Inscrits / Frais de coordination : masqués par défaut, ouverts
     // depuis la modale "Editer" (comme sur class.html).
     const SECTIONS_MODALES = ["liste_inscrits", "frais_coordination"];
-    // Encadrements / Soutenances : toujours visibles sur la page, repliées
-    // par défaut — elles remplacent Plan d'étude / Regroupements / Tutorat
-    // de class.html et suivent le même comportement (chevron dans l'entête,
-    // pas besoin de passer par la modale "Editer").
+    // Encadrements / Soutenances : accordéon partagé (js/section_toggles.js
+    // — chevron déplie la section et replie l'autre, repliées par défaut).
     const SECTIONS_COLLAPSIBLES = [
       { btnId: "enc_btn_hide", sectionId: "encadrements" },
       { btnId: "sout_btn_hide", sectionId: "soutenances" }
     ];
 
-    // Une seule section ouverte à la fois (comportement accordéon de class.html).
+    // Ferme le groupe de panneaux "modale" de la page (Inscrits / Frais de
+    // coordination) sauf éventuellement celui passé en paramètre. Ce
+    // groupe se ferme automatiquement dès qu'on ouvre Encadrements ou
+    // Soutenances (repliées par défaut, mutuellement exclusives).
     function fermerAutresSections(sectionIdOuvert) {
       SECTIONS_MODALES.filter(id => id !== sectionIdOuvert).forEach(id => {
         const section = document.getElementById(id);
         if (section) section.hidden = true;
-      });
-      SECTIONS_COLLAPSIBLES.forEach(({ btnId, sectionId }) => {
-        if (sectionId === sectionIdOuvert) return;
-        const section = document.getElementById(sectionId);
-        const btn = document.getElementById(btnId);
-        if (section) section.classList.add('is_collapsed');
-        if (btn) {
-          btn.innerHTML = `<i class="bi bi-chevron-down"></i>`;
-          btn.title = "Développer la section";
-          btn.setAttribute("aria-label", btn.title);
-        }
       });
     }
 
@@ -813,24 +946,26 @@
       if (!section) return;
       section.hidden = false;
       requestAnimationFrame(() => {
-        section.querySelector(".block_metiers_header")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        scrollToMetierSection(section);
       });
     }
 
-    // Déplie une section toujours visible (Encadrements / Soutenances) en
-    // refermant les autres.
+    // Déplie Encadrements / Soutenances (accordéon partagé), replie l'autre
+    // et ferme le groupe de panneaux "modale" ci-dessus.
     function unhideSection(sectionId) {
       fermerAutresSections(sectionId);
       const section = document.getElementById(sectionId);
-      if (!section) return;
-      section.classList.remove('is_collapsed');
-      const entry = SECTIONS_COLLAPSIBLES.find(s => s.sectionId === sectionId);
-      const btn = entry && document.getElementById(entry.btnId);
-      if (btn) {
-        btn.innerHTML = `<i class="bi bi-chevron-up"></i>`;
-        btn.title = "Réduire la section";
-        btn.setAttribute("aria-label", btn.title);
-      }
+      collapseOtherMetierSections(section);
+      expandMetierSection(section);
+    }
+
+    // Referme Encadrements / Soutenances à leur état par défaut : appelée
+    // à la fermeture d'un panneau "modale" (Inscrits / Frais de
+    // coordination), pour revenir à "tout replié".
+    function refermerSectionsPrincipales() {
+      SECTIONS_COLLAPSIBLES.forEach(({ sectionId }) => {
+        collapseMetierSection(document.getElementById(sectionId));
+      });
     }
 
     function wireUi() {
@@ -850,44 +985,24 @@
 
       document.getElementById("inscrits_btn_hide")?.addEventListener("click", () => {
         document.getElementById("liste_inscrits").hidden = true;
+        refermerSectionsPrincipales();
       });
       document.getElementById("frais_btn_hide")?.addEventListener("click", () => {
         document.getElementById("frais_coordination").hidden = true;
+        refermerSectionsPrincipales();
       });
 
-      // Toggle accordéon pour Encadrements / Soutenances, directement
-      // depuis leur propre entête (comme plan_etude / repartition_tutorat
-      // / regroupements sur class.html — pas de passage par la modale).
+      // Encadrements / Soutenances utilisent l'accordéon partagé
+      // (js/section_toggles.js) pour leur propre chevron ; on ferme en plus
+      // ici le groupe de panneaux "modale" de la page dès qu'on interagit
+      // avec l'une de ces 2 sections.
       SECTIONS_COLLAPSIBLES.forEach(({ btnId, sectionId }) => {
-        const btn = document.getElementById(btnId);
-        const section = document.getElementById(sectionId);
-        if (!btn || !section) return;
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const isCollapsed = section.classList.contains('is_collapsed');
-          if (isCollapsed) {
-            unhideSection(sectionId);
-          } else {
-            section.classList.add('is_collapsed');
-            btn.innerHTML = `<i class="bi bi-chevron-down"></i>`;
-            btn.title = "Développer la section";
-            btn.setAttribute("aria-label", btn.title);
-          }
-        });
+        document.getElementById(btnId)?.addEventListener("click", () => fermerAutresSections(sectionId));
       });
 
-      // Hauteur des headers de section, pour le thead sticky des tableaux.
-      function wireSectionHeaderHeight(sectionId, cssVarName) {
-        const header = document.querySelector(`#${sectionId} .block_metiers_header`);
-        if (!header || typeof ResizeObserver === "undefined") return;
-        const maj = () => {
-          document.documentElement.style.setProperty(cssVarName, `${header.offsetHeight}px`);
-        };
-        new ResizeObserver(maj).observe(header);
-        maj();
-      }
-      wireSectionHeaderHeight("liste_inscrits", "--inscrits-header-height");
-      wireSectionHeaderHeight("frais_coordination", "--frais-header-height");
+      // Hauteur des en-têtes de section pour le thead sticky des tableaux :
+      // désormais géré globalement par js/sticky_metiers.js
+      // (wireBlockHeaderHeights / --block-header-h).
 
       // Impression
       document.getElementById("class_btn_imprimer")?.addEventListener("click", () => openFormModal("print_modal", "print_form"));
@@ -910,6 +1025,9 @@
       document.getElementById("classe_etat")?.addEventListener("change", () => {
         updateDateVisibility();
         actualiserInfosFiche();
+        updateAjoutButtonsVisibility();
+        updateFraisActionsVisibility();
+        updateFacturationBtnVisibility();
       });
 
       document.getElementById("classe_partenaire")?.addEventListener("change", (e) => {
@@ -983,7 +1101,7 @@
         const container = document.getElementById("fint_add_container");
         if (container) container.hidden = e.target.value !== "__new__";
         if (e.target.value && e.target.value !== "__new__") {
-          const rec = (ensFormCache || []).find((r) => r["Nom"] === e.target.value);
+          const rec = (ensFormCache || []).find((r) => nomCompletEns(r) === e.target.value);
           document.getElementById("intervenant_cin").value = rec?.["CIN"] || "";
           document.getElementById("intervenant_banque").value = rec?.["Banque"] || "";
           document.getElementById("intervenant_rib").value = rec?.["RIB"] || "";
@@ -1006,6 +1124,17 @@
       });
       document.getElementById("encadrement_form")?.addEventListener("submit", onSubmitEncadrementForm);
       document.getElementById("encadrement_btn_supprimer")?.addEventListener("click", onSupprimerEncadrement);
+      // "+ Nouveau enseignant" dans le select Encadrant (même principe que class.html)
+      document.getElementById("encadrement_encadrant")?.addEventListener("change", (e) => {
+        const container = document.getElementById("ens_add_container");
+        if (container) container.hidden = e.target.value !== "__new__";
+      });
+      document.getElementById("ens_new_prenom")?.addEventListener("input", (e) => {
+        e.target.value = capitaliserPremiereLettre(e.target.value);
+      });
+      document.getElementById("ens_new_nom")?.addEventListener("input", (e) => {
+        e.target.value = e.target.value.toUpperCase();
+      });
 
       // Soutenances
       document.getElementById("sout_btn_nouveau")?.addEventListener("click", () => {
@@ -1014,11 +1143,11 @@
       });
       document.getElementById("soutenance_form")?.addEventListener("submit", onSubmitSoutenanceForm);
       document.getElementById("soutenance_btn_supprimer")?.addEventListener("click", onSupprimerSoutenance);
-      // Le sujet et l'encadrant sont préremplis depuis l'encadrement de l'étudiant.
+      // Le sujet et l'encadrant sont préremplis depuis le module de l'étudiant.
       document.getElementById("soutenance_etudiant")?.addEventListener("change", (e) => {
-        const enc = encadrements.find(x => x.etudiant === e.target.value);
+        const enc = encadrements.find(x => (x.etudiants || []).includes(e.target.value));
         if (enc) {
-          document.getElementById("soutenance_sujet").value = enc.sujet || "";
+          document.getElementById("soutenance_sujet").value = enc.matiere || "";
           const encSelect = document.getElementById("soutenance_encadrant");
           if (enc.encadrant) encSelect.value = enc.encadrant;
         }
@@ -1074,14 +1203,31 @@
       }
     }
 
-    // Enseignants (onglet "ensform") : cache partagé + alimentation des
-    // selects encadrant / jury. Les intervenants "Coordinateur" sont
-    // gérés à part par populateIntervenantSelect (Frais de coordination).
-    async function loadEnsFormOptions() {
+    // Enseignants (onglet "ensform") : chargés depuis la base et alimentent
+    // directement le select Encadrant (avec "+ Nouveau enseignant..." en
+    // tête, comme "matiere_enseignant" dans class.html), ainsi que le cache
+    // partagé utilisé par les selects du jury de soutenance.
+    async function loadEnsFormOptions(valeurActuelle) {
+      const select = document.getElementById("encadrement_encadrant");
       try {
         ensFormCache = await apiCallDirect("listEnsForm", {});
+        ensFormCharge = true;
+        majAlerteEnseignants();
+        select.innerHTML = `<option value="">----</option>` +
+          `<option value="__new__">+ Nouveau enseignant...</option>` +
+          (ensFormCache || [])
+            // On exclut les intervenants dont le seul rôle est "Coordinateur"
+            // (ils ne peuvent pas être assignés comme encadrant d'un module).
+            .filter((e) => (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Enseignant"))
+            .map((e) => {
+              const nom = nomCompletEns(e);
+              return `<option value="${escapeHtml(nom)}">${escapeHtml(nom)}</option>`;
+            })
+            .join("");
+        if (valeurActuelle) select.value = valeurActuelle;
       } catch (err) {
         ensFormCache = [];
+        select.innerHTML = `<option value="">Erreur de chargement</option>`;
       }
       remplirSelectsEnseignants();
     }
@@ -1090,18 +1236,81 @@
       const list = (ensFormCache || []).filter((e) =>
         (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Enseignant"));
       return `<option value="">----</option>` + list.map((e) => {
-        const nom = e["Nom"] || "";
+        const nom = nomCompletEns(e);
         return `<option value="${escapeHtml(nom)}"${nom === selected ? " selected" : ""}>${escapeHtml(nom)}</option>`;
       }).join("");
     }
 
     function remplirSelectsEnseignants() {
-      ["encadrement_encadrant", "soutenance_president", "soutenance_rapporteur", "soutenance_encadrant"].forEach((id) => {
+      ["soutenance_president", "soutenance_rapporteur", "soutenance_encadrant"].forEach((id) => {
         const select = document.getElementById(id);
         if (!select) return;
         const courant = select.value;
         select.innerHTML = optionsEnseignantsHTML(courant);
       });
+    }
+
+    // Crée un enseignant depuis les champs d'ajout rapide de la modale
+    // Module (même principe que creerEnseignantDepuisFormulaire dans
+    // class.html). Retourne le nom complet à utiliser comme encadrant, ou
+    // null si la validation échoue / en cas d'erreur réseau.
+    async function creerEncadrantDepuisFormulaire() {
+      const cin = document.getElementById("ens_new_cin").value.trim();
+      if (cin && !/^[0-9]{8}$/.test(cin)) {
+        alert("Le CIN doit comporter exactement 8 chiffres.");
+        return null;
+      }
+      const rib = document.getElementById("ens_new_rib").value.trim();
+      if (rib && !/^[0-9]{20}$/.test(rib)) {
+        alert("Le RIB doit comporter exactement 20 chiffres.");
+        return null;
+      }
+      const prenom = document.getElementById("ens_new_prenom").value.trim();
+      const nom = document.getElementById("ens_new_nom").value.trim();
+      if (!nom) { alert("Le nom de l'enseignant est requis."); return null; }
+      const nomComplet = prenom ? `${prenom} ${nom}` : nom;
+
+      const telephone = document.getElementById("ens_new_telephone").value.trim();
+      const email = document.getElementById("ens_new_email").value.trim();
+      const adresse = document.getElementById("ens_new_adresse").value.trim();
+      if (!telephone || !email || !adresse) {
+        alert("Téléphone, email et adresse sont obligatoires.");
+        return null;
+      }
+      if (adresse.length < 15) {
+        alert("Merci de saisir l'adresse personnelle complète (rue, ville...), au moins 15 caractères.");
+        return null;
+      }
+      const coordonnees = [
+        telephone ? `Tél : ${telephone}` : "",
+        email ? `Email : ${email}` : "",
+        adresse ? `Adresse : ${adresse}` : ""
+      ].filter(Boolean).join("\n");
+
+      const record = {
+        "CIN": cin,
+        "Prénom": prenom,
+        "Nom": nom,
+        "Rôle": document.getElementById("ens_new_role").value,
+        "Coordonnées": coordonnees,
+        "Banque": document.getElementById("ens_new_banque").value.trim(),
+        "RIB": rib,
+        "Fonction": document.getElementById("ens_new_fonction").value.trim()
+      };
+      try {
+        await apiCallDirect("createEnsForm", { record });
+        await loadEnsFormOptions(nomComplet);
+        ["cin", "prenom", "nom", "telephone", "email", "adresse", "banque", "rib", "fonction"].forEach((k) => {
+          const el = document.getElementById(`ens_new_${k}`);
+          if (el) el.value = "";
+        });
+        document.getElementById("ens_new_role").value = "Enseignant";
+        document.getElementById("ens_add_container").hidden = true;
+        return nomComplet;
+      } catch (err) {
+        alert(`Erreur lors de l'ajout de l'enseignant : ${err.message}`);
+        return null;
+      }
     }
 
     function optionsEtudiantsHTML(selected) {
@@ -1118,7 +1327,50 @@
       if (!labelDebut || !labelFin) return;
       if (etat === "Prévue") { labelDebut.hidden = true; labelFin.hidden = true; }
       else if (etat === "En cours") { labelDebut.hidden = false; labelFin.hidden = true; }
-      else if (etat === "Close") { labelDebut.hidden = false; labelFin.hidden = false; }
+      else if (etat === "Close" || etat === "Facturée") { labelDebut.hidden = false; labelFin.hidden = false; }
+    }
+
+    // Classe facturée : plus aucun ajout possible (encadrement,
+    // soutenance) — seules les modifications/suppressions des éléments
+    // déjà créés restent permises. Même principe que class.html.
+    function estClasseFacturee() {
+      return document.getElementById("classe_etat")?.value === "Facturée";
+    }
+
+    // Centralise la visibilité des boutons "Ajouter" (Encadrements,
+    // Soutenances) : masqués dès que la classe est facturée. Appelée au
+    // chargement et à chaque changement d'état (même logique que
+    // class.html, transposée aux sections propres à pfe.html).
+    function updateAjoutButtonsVisibility() {
+      const facturee = estClasseFacturee();
+      const btnEnc = document.getElementById("enc_btn_nouveau");
+      if (btnEnc) btnEnc.hidden = facturee;
+      const btnSout = document.getElementById("sout_btn_nouveau");
+      if (btnSout) btnSout.hidden = facturee;
+    }
+
+    // Coordination : le coordinateur (invité) consulte la liste des
+    // intervenants ; la colonne "Actions" (bouton Modifier) et le bouton
+    // "Ajouter un intervenant" ne sont masqués que si et seulement si la
+    // classe est facturée — tant qu'elle ne l'est pas, l'invité peut
+    // encore modifier/ajouter des intervenants. Header (th) et bouton ici,
+    // cellule correspondante retirée dans renderFrais(). Appelée au
+    // chargement et à chaque changement d'état.
+    function updateFraisActionsVisibility() {
+      const facturee = CLASS_GUEST_MODE && estClasseFacturee();
+      const fraisActionsTh = document.getElementById("frais_actions_th");
+      if (fraisActionsTh) fraisActionsTh.hidden = facturee;
+      const btnNouveau = document.getElementById("frais_btn_nouveau");
+      if (btnNouveau) btnNouveau.hidden = facturee;
+    }
+
+    // Bouton "facturation" : visible aux états Clôturée et Facturée
+    // seulement (même règle que class.html).
+    function updateFacturationBtnVisibility() {
+      const btnFacturation = document.getElementById("class_btn_generer");
+      if (!btnFacturation) return;
+      const etat = document.getElementById("classe_etat")?.value;
+      btnFacturation.hidden = etat !== "Close" && etat !== "Facturée";
     }
 
     function actualiserInfosFiche() {
@@ -1195,7 +1447,7 @@
           <td>${escapeHtml(et.telephone2)}</td>
           <td>${escapeHtml(et.email)}</td>
           <td>
-            <button type="button" class="btn_ghost inscrits_row_editer" data-index="${i}" title="Modifier">
+            <button type="button" class="row_action row_action_edit inscrits_row_editer" data-index="${i}" title="Modifier">
               <i class="bi bi-pencil"></i>
             </button>
           </td>
@@ -1277,8 +1529,8 @@
         (ensFormCache || [])
           .filter((e) => (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Coordinateur"))
           .map((e) => {
-            const nom = e["Nom"] || '';
-            return `<option value="${nom}">${nom}</option>`;
+            const nom = nomCompletEns(e);
+            return `<option value="${escapeHtml(nom)}">${escapeHtml(nom)}</option>`;
           })
           .join("");
       if (valeurActuelle) select.value = valeurActuelle;
@@ -1339,7 +1591,8 @@
 
       const record = {
         "CIN": cin,
-        "Nom": nomComplet,
+        "Prénom": prenom,
+        "Nom": nom,
         "Rôle": "Coordinateur",
         "Coordonnées": coordonnees,
         "Banque": banque,
@@ -1362,6 +1615,7 @@
     }
 
     function renderFrais() {
+      majAlerteEnseignants();
       const tbody = document.getElementById("frais_table_body");
       const emptyEl = document.getElementById("frais_empty");
       document.getElementById("frais_total").textContent = intervenants.length;
@@ -1382,15 +1636,16 @@
           ${i === 0 ? `<td class="frais_total_col" rowspan="${intervenants.length}">${totalBrutGeneral.toFixed(1)} DT</td>` : ''}
           <td>${escapeHtml(it.rib)}</td>
           <td>${escapeHtml(it.banque)}</td>
-          <td>
-            <button type="button" class="btn_ghost frais_row_editer" data-index="${i}" title="Modifier">
+          ${(CLASS_GUEST_MODE && estClasseFacturee()) ? '' : `<td>
+            <button type="button" class="row_action row_action_edit frais_row_editer" data-index="${i}" title="Modifier">
               <i class="bi bi-pencil"></i>
             </button>
-          </td>
+          </td>`}
         </tr>`).join("");
       tbody.querySelectorAll(".frais_row_editer").forEach((btn) => {
         btn.addEventListener("click", () => openIntervenantForm(Number(btn.dataset.index)));
       });
+      updateFraisActionsVisibility();
     }
 
     function openIntervenantForm(index) {
@@ -1779,31 +2034,58 @@
 
 
     // ------------------------------------------------------------
-    // ENCADRANTS & SUJETS PFE
-    // Un sujet par étudiant : intitulé, encadrant académique (base
-    // "ensform"), organisme d'accueil et encadrant professionnel.
+    // PLAN D'ÉTUDE (PFE)
+    // Une ligne par module, avec un ou plusieurs étudiants assignés et un
+    // encadrant (base "ensform"). FI / Tutorat / Reg. classe / Reg. G2 /
+    // Total % FI restent toujours vides (pas de suivi horaire en PFE).
+    // Reg. G1 est déduit automatiquement du nombre d'étudiants du module
+    // (14h pour 1 étudiant, 28h à partir de 2, y compris 3 et plus), et
+    // Éval vaut toujours 1.
     // ------------------------------------------------------------
+    function regG1PourEffectif(nbEtudiants) {
+      return nbEtudiants === 1 ? 14 : 28;
+    }
+
+    function optionsEtudiantsChecklistHTML(selection) {
+      const set = new Set(selection || []);
+      if (etudiants.length === 0) {
+        return `<p class="inscrits_source_info">Aucun étudiant inscrit.</p>`;
+      }
+      return etudiants.map((et) => {
+        const nom = `${et.prenom || ""} ${et.nom || ""}`.trim();
+        return `<label class="print_check"><input type="checkbox" value="${escapeHtml(nom)}"${set.has(nom) ? " checked" : ""}> ${escapeHtml(nom)}</label>`;
+      }).join("");
+    }
+
     function renderEncadrements() {
+      majAlerteEnseignants();
       const tbody = document.getElementById("enc_table_body");
       const empty = document.getElementById("enc_empty");
       if (!tbody) return;
-      document.getElementById("enc_total").textContent = encadrements.length;
-      tbody.innerHTML = encadrements.map((e, index) => `
+      document.getElementById("enc_total_label").textContent = encadrements.length === 0 ? "aucun module" : `${encadrements.length} module(s)`;
+      tbody.innerHTML = encadrements.map((e, index) => {
+        const listeEtudiants = e.etudiants || [];
+        return `
         <tr>
-          <td>${index + 1}</td>
-          <td>${escapeHtml(e.etudiant)}</td>
-          <td>${escapeHtml(e.sujet)}</td>
-          <td>${escapeHtml(e.encadrant) || "----"}</td>
-          <td>${escapeHtml(e.organisme) || "----"}</td>
-          <td>${escapeHtml(e.encadrantPro) || "----"}</td>
-          <td>${escapeHtml(e.etat) || "----"}</td>
+          <td>${escapeHtml(e.code)}</td>
+          <td>${escapeHtml(e.matiere)}</td>
+          <td>${escapeHtml(listeEtudiants.join(", ")) || "----"}</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>${regG1PourEffectif(listeEtudiants.length)}</td>
+          <td></td>
+          <td>1</td>
+          <td></td>
+          <td>${escapeHtml(e.encadrant) || '<span class="pr_warn">Non assigné</span>'}</td>
           <td>
-            <button type="button" class="btn_ghost enc_edit" data-index="${index}" title="Modifier">
+            <button type="button" class="row_action row_action_edit enc_edit" data-index="${index}" title="Modifier">
               <i class="bi bi-pencil"></i>
             </button>
           </td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
       tbody.querySelectorAll(".enc_edit").forEach((btn) => {
         btn.addEventListener("click", () => openEncadrementForm(Number(btn.dataset.index)));
       });
@@ -1813,56 +2095,56 @@
     function openEncadrementForm(index) {
       const enc = (index !== null && index !== undefined) ? encadrements[index] : null;
       document.getElementById("encadrement_index").value = enc ? index : "";
-      document.getElementById("encadrement_etudiant").innerHTML = optionsEtudiantsHTML(enc?.etudiant || "");
-      remplirSelectsEnseignants();
-      document.getElementById("encadrement_sujet").value = enc?.sujet || "";
+      document.getElementById("encadrement_code").value = enc?.code || "";
+      document.getElementById("encadrement_matiere").value = enc?.matiere || "";
+      document.getElementById("encadrement_etudiants_list").innerHTML = optionsEtudiantsChecklistHTML(enc?.etudiants);
       document.getElementById("encadrement_encadrant").value = enc?.encadrant || "";
-      document.getElementById("encadrement_organisme").value = enc?.organisme || "";
-      document.getElementById("encadrement_encadrant_pro").value = enc?.encadrantPro || "";
-      document.getElementById("encadrement_date_debut").value = enc?.dateDebut || "";
-      document.getElementById("encadrement_date_fin").value = enc?.dateFin || "";
-      document.getElementById("encadrement_etat").value = enc?.etat || "Proposé";
+      document.getElementById("ens_add_container").hidden = true;
       document.getElementById("encadrement_btn_supprimer").hidden = !enc;
       openFormModal("encadrement_modal", "encadrement_form");
     }
 
-    function onSubmitEncadrementForm(e) {
+    async function onSubmitEncadrementForm(e) {
       e.preventDefault();
-      const indexVal = document.getElementById("encadrement_index").value;
-      const dateDebut = document.getElementById("encadrement_date_debut").value;
-      const dateFin = document.getElementById("encadrement_date_fin").value;
-      if (dateDebut && dateFin && dateDebut >= dateFin) {
-        alert("La date de début doit être antérieure à la date de fin.");
-        return;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn?.disabled) return;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const indexVal = document.getElementById("encadrement_index").value;
+        const etudiantsSelectionnes = Array.from(
+          document.querySelectorAll('#encadrement_etudiants_list input[type="checkbox"]:checked')
+        ).map((cb) => cb.value);
+        if (etudiantsSelectionnes.length === 0) {
+          alert("Merci de sélectionner au moins un étudiant.");
+          return;
+        }
+
+        let encadrant = document.getElementById("encadrement_encadrant").value;
+        if (encadrant === "__new__") {
+          encadrant = await creerEncadrantDepuisFormulaire();
+          if (!encadrant) return; // validation échouée ou erreur réseau : on ne soumet pas
+        }
+
+        const record = {
+          code: document.getElementById("encadrement_code").value.trim(),
+          matiere: document.getElementById("encadrement_matiere").value.trim(),
+          etudiants: etudiantsSelectionnes,
+          encadrant
+        };
+        if (indexVal === "") encadrements.push(record);
+        else encadrements[Number(indexVal)] = record;
+        closeFormModal("encadrement_modal");
+        renderEncadrements();
+        setUnsavedChanges();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-      const etudiant = document.getElementById("encadrement_etudiant").value;
-      // Un seul sujet par étudiant.
-      const doublon = encadrements.findIndex((x, i) => x.etudiant === etudiant && String(i) !== indexVal);
-      if (doublon !== -1) {
-        alert("Un sujet est déjà enregistré pour cet étudiant.");
-        return;
-      }
-      const record = {
-        etudiant,
-        sujet: document.getElementById("encadrement_sujet").value.trim(),
-        encadrant: document.getElementById("encadrement_encadrant").value,
-        organisme: document.getElementById("encadrement_organisme").value.trim(),
-        encadrantPro: document.getElementById("encadrement_encadrant_pro").value.trim(),
-        dateDebut,
-        dateFin,
-        etat: document.getElementById("encadrement_etat").value
-      };
-      if (indexVal === "") encadrements.push(record);
-      else encadrements[Number(indexVal)] = record;
-      closeFormModal("encadrement_modal");
-      renderEncadrements();
-      setUnsavedChanges();
     }
 
     function onSupprimerEncadrement() {
       const indexVal = document.getElementById("encadrement_index").value;
       if (indexVal === "") return;
-      if (!confirm("Supprimer ce sujet de PFE ?")) return;
+      if (!confirm("Supprimer ce module ?")) return;
       encadrements.splice(Number(indexVal), 1);
       closeFormModal("encadrement_modal");
       renderEncadrements();
@@ -1873,10 +2155,11 @@
     // SOUTENANCES (jury, dates, salles)
     // ------------------------------------------------------------
     function renderSoutenances() {
+      majAlerteEnseignants();
       const tbody = document.getElementById("sout_table_body");
       const empty = document.getElementById("sout_empty");
       if (!tbody) return;
-      document.getElementById("sout_total").textContent = soutenances.length;
+      document.getElementById("sout_total_label").textContent = soutenances.length === 0 ? "aucune soutenance" : `${soutenances.length} soutenance(s)`;
       const tries = soutenances
         .map((s, index) => ({ s, index }))
         .sort((a, b) => `${a.s.date}${a.s.heure || ""}`.localeCompare(`${b.s.date}${b.s.heure || ""}`));
@@ -1893,7 +2176,7 @@
           <td>${jury || "----"}</td>
           <td>${s.note === "" || s.note === undefined || s.note === null ? "----" : escapeHtml(s.note)}</td>
           <td>
-            <button type="button" class="btn_ghost sout_edit" data-index="${index}" title="Modifier">
+            <button type="button" class="row_action row_action_edit sout_edit" data-index="${index}" title="Modifier">
               <i class="bi bi-pencil"></i>
             </button>
           </td>
@@ -2026,7 +2309,7 @@
       }
 
       if (selected.includes('encadrements')) {
-        parts.push(`<section class="print_section print_section_flow"><h2>Encadrants &amp; sujets PFE</h2>${tableauPourImpression('#encadrements table')}</section>`);
+        parts.push(`<section class="print_section print_section_flow"><h2>Plan d'étude</h2>${tableauPourImpression('#encadrements table')}</section>`);
       }
 
       if (selected.includes('soutenances')) {
@@ -2058,10 +2341,10 @@
 <meta charset="utf-8">
 <title>Impression de vérification</title>
 <style>
-  body { font-family: Arial, sans-serif; color: #16262a; padding: 24px; }
+  body { font-family: Arial, sans-serif; color: #0f214d; padding: 24px; }
   .header-title { text-align: center; font-size: 16px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
   .sub-header-info { text-align: center; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
-  h2 { margin-top: 28px; border-bottom: 2px solid #16262a; padding-bottom: 4px; font-size: 16px; }
+  h2 { margin-top: 28px; border-bottom: 2px solid #0f214d; padding-bottom: 4px; font-size: 16px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
   table th, table td { border: 1px solid #444; padding: 4px 6px; text-align: left; }
   .print_fiche_table { table-layout: fixed; }
@@ -2162,6 +2445,14 @@
           etatSelect.value = c.etat;
           etatSelect.dispatchEvent(new Event('change'));
         }
+        // Classe facturée : l'état devient totalement verrouillé côté
+        // invité (coordinateur) — au-delà de l'option "Facturée" déjà
+        // masquée/désactivée dans la liste (voir INIT), il ne doit plus
+        // pouvoir changer l'état vers une autre valeur non plus une fois
+        // que l'admin (pp) a facturé la classe.
+        if (etatSelect) {
+          etatSelect.disabled = CLASS_GUEST_MODE && etatSelect.value === "Facturée";
+        }
 
         if (c.responsableNom) document.getElementById("classe_responsable_nom").value = c.responsableNom;
         document.getElementById("classe_responsable_fonction").value = c.responsableFonction || "Directeur";
@@ -2176,6 +2467,9 @@
         renderSoutenances();
         actualiserInfosFiche();
         updateDateVisibility();
+        updateAjoutButtonsVisibility();
+        updateFraisActionsVisibility();
+        updateFacturationBtnVisibility();
         history.replaceState(null, "", `pfe.html?${CLASS_GUEST_MODE ? "gclasse" : "classe"}=${fileId}`);
       } catch (err) {
         alert(`Erreur de chargement : ${err.message}`);
@@ -2240,7 +2534,10 @@
         classeFileId = id;
         history.replaceState(null, "", `pfe.html?${CLASS_GUEST_MODE ? "gclasse" : "classe"}=${id}`);
         setUnsavedChanges(false);
+        // Ferme le groupe de panneaux modale (Inscrits/Frais) et referme
+        // Encadrements/Soutenances si l'un d'eux était resté déplié.
         fermerToutesLesSections();
+        refermerSectionsPrincipales();
         if (mode === "nommage") {
           closeFormModal("classe_fiche_modal");
           alert(`Fichier du PFE nommé : ${fileName}`);
@@ -2254,21 +2551,10 @@
       }
     }
 
-    function setBtnSaving(btn, saving, savingLabel = "Enregistrement...") {
-      if (!btn) return;
-      if (saving) {
-        if (btn.dataset.originalHtml === undefined) btn.dataset.originalHtml = btn.innerHTML;
-        btn.innerHTML = `<span class="btn_saving_spinner"></span> ${savingLabel}`;
-        btn.classList.add("btn_saving");
-        btn.disabled = true;
-      } else {
-        if (btn.dataset.originalHtml !== undefined) btn.innerHTML = btn.dataset.originalHtml;
-        btn.classList.remove("btn_saving");
-        btn.disabled = false;
-      }
-    }
+    // setBtnSaving() : voir js/spinner.js (partagé par toutes les pages).
 
     async function apiCallDirect(action, payload = {}) {
+  if (window.URSPerm) URSPerm.verifierAppel(action, payload); // droits (permissions.js)
       const res = await fetch(GAS_API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -2280,5 +2566,6 @@
       return data.result;
     }
   </script>
+  <script src="js/navbar_mobile.js"></script>
 </body>
 </html>
