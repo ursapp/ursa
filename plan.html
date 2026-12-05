@@ -4,12 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Plan — URSAPP</title>
+  <link rel="icon" type="image/png" href="ursapp.png" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="css/variables.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/navbar.css" />
+  <link rel="stylesheet" href="css/spinner.css" />
+  <script src="js/spinner.js"></script>
   <style>
     /* ============================================================
        Styles propres à plan.html (page autonome, sans sidebar).
@@ -83,6 +86,7 @@
     .pl_editer_panel { display: none; }
     .pl_editer_panel.is_active { display: block; }
     .pl_form_grid_3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pl_form_grid .pl_grid_newrow { grid-column-start: 1; } /* "retour chariot" : démarre une nouvelle ligne */
     #pl_modal_editer .modal_dialog { max-width: 760px; }
 
     .pl_form_grid input:disabled,
@@ -94,6 +98,9 @@
       font-size: var(--fs_xs);
       color: var(--text_secondary);
     }
+    .pl_formateur_actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+    .pl_formateur_change { font-size: var(--fs_xs); color: var(--color_info); font-weight: 600; }
+
     .pl_montant_note.is_over_budget { color: var(--color_danger); font-weight: 600; }
 
     /* Badge état — même palette que dti.html#plans (DTI.CSS) */
@@ -110,7 +117,7 @@
     }
     .dti_etat_badge.is_demande { background: color-mix(in srgb, var(--color_notify) 18%, var(--color_paper_raised)); color: var(--color_notify); }
     .dti_etat_badge.is_approuve { background: color-mix(in srgb, var(--color_info) 18%, var(--color_paper_raised)); color: var(--color_info); }
-    .dti_etat_badge.is_en_cours { background: color-mix(in srgb, var(--color_seal) 18%, var(--color_paper_raised)); color: var(--color_seal); }
+    .dti_etat_badge.is_en_cours { background: color-mix(in srgb, var(--color_seal) 18%, var(--color_paper_raised)); color: var(--color_seal_text); }
     .dti_etat_badge.is_facture { background: color-mix(in srgb, var(--color_real) 18%, var(--color_paper_raised)); color: var(--color_real); }
 
     /* Sections "Réalisation" / "Facturation" : à construire (voir dti.html
@@ -132,11 +139,6 @@
 
     /* Boutons de la colonne Actions des 3 tableaux : mêmes boutons
        discrets (icône seule, sans fond) que fi.html. */
-    .fi_row_actions { display: flex; align-items: center; gap: var(--space_2); }
-    .fi_row_edit { background: transparent; border: none; color: var(--text_secondary); }
-    .fi_row_edit:hover { color: var(--color_info); }
-    .fi_row_delete { background: transparent; border: none; color: var(--text_secondary); }
-    .fi_row_delete:hover { color: var(--color_danger); }
 
     /* Cellule Thème : largeur réduite, sans retour à la ligne, complétée
        par des points de suspension ; le texte complet s'affiche au survol
@@ -178,11 +180,6 @@
       gap: var(--space_2);
       font-weight: normal;
     }
-    .pl_confirmation_item .pl_confirmation_deja {
-      color: var(--text_secondary);
-      font-size: var(--fs_sm);
-    }
-
     .pl_cabinet_field { display: flex; gap: var(--space_2); }
     .pl_cabinet_field input { flex: 1 1 auto; }
     .pl_cabinet_field button { flex: 0 0 auto; }
@@ -196,20 +193,28 @@
     .pl_cabinet_propager_option input:disabled + span { color: var(--text_secondary); }
     .pl_cabinet_propager_note { font-size: var(--fs_sm); color: var(--text_secondary); margin-left: var(--space_5); }
 
-    /* Modale "Imprimer" : liste des fichiers déjà déposés sur le Drive pour
-       ce plan (lettre d'approbation, etc. — voir listFichiersPlan côté
-       Code.gs et chargerFichiersImprimer() plus bas). */
-    .pl_print_choix {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space_3);
-    }
-    .pl_print_choix .btn_info { justify-content: flex-start; }
-    .pl_print_aucun { text-align: center; padding: var(--space_3); color: var(--text_secondary); }
+    /* Fiche cabinet (même formulaire que part.html) + icône voir/màj dans Réalisation */
+    #pl_cab_form .ese_form_grid, #pl_cab_form .coord_group { display: grid; gap: var(--space_3); }
+    #pl_cab_form .ese_form_grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    #pl_cab_form .coord_group { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    #pl_cab_form label, #pl_cab_form .ese_form_field_wide { display: flex; flex-direction: column; gap: var(--space_1); font-size: var(--fs_sm); color: var(--text_secondary); }
+    #pl_cab_form .ese_form_field_wide { grid-column: 1 / -1; }
+    #pl_cab_form input { font-family: inherit; font-size: var(--fs_base); padding: var(--space_2) var(--space_3); border: 1px solid var(--border_soft); border-radius: var(--radius_sm); background: var(--color_paper_raised); color: var(--text_primary); }
+    #pl_cab_form input:focus { outline: 2px solid var(--color_teal_light); outline-offset: 1px; }
+    #pl_cab_form .ese_form_actions { display: flex; justify-content: center; margin-top: var(--space_4); }
+    .pl_jours_bloc { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--space_2); font-size: var(--fs_sm); color: var(--text_secondary); }
+    .pl_jours_bloc[hidden] { display: none; }
+    .pl_jours_liste { display: flex; flex-wrap: wrap; gap: var(--space_2); }
+    .pl_jours_liste label { display: inline-flex; align-items: center; gap: var(--space_1); padding: var(--space_1) var(--space_2); border: 1px solid var(--border_soft); border-radius: var(--radius_sm); cursor: pointer; flex-direction: row; }
+    .pl_jours_liste label.is_disabled { opacity: .5; cursor: not-allowed; }
+    .pl_cab_cell { display: inline-flex; align-items: center; gap: var(--space_1); }
+    .pl_cab_icone.is_absent { color: var(--color_warning, #b45309); }
+
   </style>
   <script src="js/session.js"></script>
+  <script src="js/permissions.js"></script>
 </head>
-<body>
+<body data-no-dirty>
 
   <header class="navbar navbar_metier">
     <div class="page_title_group">
@@ -217,64 +222,61 @@
       <h1 class="page_title">Plan <span data-field="entreprise">----</span></h1>
     </div>
     <div class="navbar_status" id="navbar_status">
-      <span class="loading_state navbar_load" id="navbar_loading">Chargement...</span>
+      <span class="spinner spinner_sm navbar_load" id="navbar_loading" role="status" aria-label="Chargement"></span>
       <span class="navbar_alert" id="navbar_alert_save" hidden>
-        <i class="bi bi-exclamation-triangle-fill"></i> Données à sauvegarder !
+        <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
       </span>
     </div>
     <div class="navbar_actions">
-      <span class="navbar_breadcrumb">
-        <a href="index.html">Accueil</a> <i class="bi bi-chevron-right"></i>
-        <a href="dti.html#plans">Droits de tirage individuels</a> <i class="bi bi-chevron-right"></i>
-        Plans
-      </span>
-      <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
-        <i class="bi bi-box-arrow-right"></i>
-      </button>
+      <div class="navbar_actions_col">
+        <span class="navbar_breadcrumb">
+          <a href="index.html">Accueil</a> <i class="bi bi-chevron-right"></i>
+          <a href="dti.html#plans" id="pl_lien_origine">Droits de tirage individuels</a> <i class="bi bi-chevron-right"></i>
+          Plans
+        </span>
+        <div class="navbar_btns">
+          <a href="dti.html#plans" class="btn_ghost btn_retour" id="pl_btn_retour"><i class="bi bi-arrow-return-left"></i> Retour</a>
+          <button type="button" class="btn_primary" id="pl_btn_editer">
+            <i class="bi bi-pencil-square"></i> Editer
+          </button>
+          <button type="button" class="btn_success" id="pl_btn_enregistrer">
+            <i class="bi bi-check-lg"></i> Enregistrer
+          </button>
+          <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
-  <div class="btns_metiers">
-    <a href="dti.html#plans" class="btn_ghost btn_retour"><i class="bi bi-arrow-return-left"></i> Retour</a>
-    <button type="button" class="btn_primary" id="pl_btn_editer">
-      <i class="bi bi-pencil-square"></i> Editer
-    </button>
-    <button type="button" class="btn_success" id="pl_btn_enregistrer">
-      <i class="bi bi-save"></i> Enregistrer
-    </button>
-    <button type="button" class="btn_info" id="pl_btn_imprimer">
-      <i class="bi bi-printer"></i> Imprimer
-    </button>
-  </div>
-
   <div class="infos_metiers">
-    <span class="pl_info_inline">Entreprise : <span data-field="entreprise">----</span></span>
+    <span class="pl_info_inline"><span id="pl_lbl_entreprise">Entreprise</span> : <span data-field="entreprise">----</span></span>
     <span class="pl_info_inline" hidden>Matricule : <span data-field="matricule">----</span></span>
     <span class="pl_info_inline">Date : <span data-field="date">----</span></span>
     <span class="pl_info_inline">N° plan : <span data-field="numPlan">----</span></span>
     <span class="pl_info_inline">Réf : <span data-field="refPlan">----</span></span>
     <span class="pl_info_inline">État : <span data-field="etat"><span class="dti_etat_badge is_demande">Demandé</span></span></span>
     <span class="pl_info_inline">Montant : <span data-field="montant">----</span></span>
+    <span class="pl_info_inline"><span id="pl_lbl_actions">Actions</span> : <span data-field="nbActions">----</span></span>
+    <span class="pl_info_inline">Participations : <span data-field="nbParticipations">----</span></span>
   </div>
 
   <main class="app_content app_content_metier">
 
     <section class="block_metiers block_metiers_accordion is_collapsed" data-section="actions">
       <div class="block_metiers_header">
-        <h3>Actions de formation</h3>
+        <h3 id="pl_titre_actions">Actions de formation</h3>
         <span class="block_metiers_status" data-status="actions">Aucune action</span>
         <button type="button" class="btn_info" id="pl_btn_import_excel">
-          <i class="bi bi-file-earmark-excel"></i> Importer d'Excel
+          <i class="bi bi-file-earmark-spreadsheet"></i> Importer xlsx
         </button>
         <input type="file" id="pl_import_file" accept=".xlsx,.xls,.csv" hidden />
         <button type="button" class="btn_info" id="pl_btn_ajouter_action">
-          <i class="bi bi-plus-lg"></i> Ajouter une action
+          <i class="bi bi-plus-lg"></i> Ajouter
         </button>
         <button type="button" class="btn_info" id="pl_btn_ajouter_planif">
-          <i class="bi bi-calendar-plus"></i> Ajouter une planification
-        </button>
-        <button type="button" class="btn_info" id="pl_btn_ajouter_confirmation">
-          <i class="bi bi-calendar-check"></i> Ajouter une confirmation
+          <i class="bi bi-calendar-check"></i> Planifier
         </button>
         <button type="button" class="btn_info section_toggle_btn" title="Développer la section" aria-label="Développer la section">
           <i class="bi bi-chevron-down"></i>
@@ -290,7 +292,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <div class="empty_state" id="pl_actions_empty">
+      <div class="empty_state" id="pl_actions_empty" hidden>
         <i class="bi bi-inbox"></i>Aucune action enregistrée pour ce plan.
       </div>
     </section>
@@ -313,7 +315,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <div class="empty_state" id="pl_realisation_empty">
+      <div class="empty_state" id="pl_realisation_empty" hidden>
         <i class="bi bi-inbox"></i>Aucune action à réaliser pour ce plan.
       </div>
     </section>
@@ -322,6 +324,9 @@
       <div class="block_metiers_header">
         <h3>Facturation</h3>
         <span class="block_metiers_status" data-status="facturation">Aucune action</span>
+        <button type="button" class="btn_info" id="pl_btn_depot">
+          <i class="bi bi-box-arrow-in-down"></i> Dépôt
+        </button>
         <button type="button" class="btn_info section_toggle_btn" title="Développer la section" aria-label="Développer la section">
           <i class="bi bi-chevron-down"></i>
         </button>
@@ -336,7 +341,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <div class="empty_state" id="pl_facturation_empty">
+      <div class="empty_state" id="pl_facturation_empty" hidden>
         <i class="bi bi-inbox"></i>Aucune action à facturer pour ce plan.
       </div>
     </section>
@@ -350,7 +355,7 @@
        à l'ouverture de la page dans ce cas (voir demarrerNouveauPlan()) ;
        "Enregistrer" crée directement le fichier Drive du plan et bascule
        la page en mode "plan existant" (?id=). -->
-  <div class="modal_overlay" id="pl_modal_nouveau_plan">
+  <div class="modal_overlay" id="pl_modal_nouveau_plan" data-no-dirty>
     <div class="modal_dialog">
       <div class="modal_header">
         <h3>Nouveau plan</h3>
@@ -405,8 +410,11 @@
             <label>N° arrivée demande
               <input type="text" id="pl_editer_num_arrivee_demande" />
             </label>
-            <label>N° plan Ese
+            <label><span id="pl_lbl_editer_num_ese">N° plan Ese</span>
               <input type="text" id="pl_editer_num_ese" />
+            </label>
+            <label>Mail
+              <input type="email" id="pl_editer_mail" placeholder="adresse@entreprise.tn" />
             </label>
             <label>N° plan UR
               <input type="text" id="pl_editer_num" />
@@ -422,15 +430,25 @@
             <label>Montant demandé
               <input type="number" step="0.001" min="0" id="pl_editer_montant_demande" />
             </label>
-            <label>Montant agréé
+            <label id="pl_lbl_editer_montant">Montant agréé
               <input type="number" step="0.001" min="0" id="pl_editer_montant" />
               <span class="pl_montant_note" id="pl_editer_montant_note"></span>
             </label>
-            <label>Régime horaire
-              <input type="text" id="pl_editer_regime_horaire" />
+            <label id="pl_lbl_editer_regime">Régime horaire
+              <span style="display:flex;gap:6px;align-items:center">
+                <input type="text" id="pl_editer_regime_horaire" style="flex:1" />
+                <button type="button" class="btn_info" id="pl_editer_regime_horaire_refresh" style="display:none" title="Récupérer le régime horaire depuis le calcul Formation initiale lié"><i class="bi bi-arrow-clockwise"></i> Rafraîchir</button>
+              </span>
             </label>
             <label>Actions demandées
               <input type="number" min="0" step="1" id="pl_editer_actions_demandees" />
+            </label>
+            <label>Situation envers la TFP
+              <select id="pl_editer_situation_tfp">
+                <option value="">—</option>
+                <option value="assujettie">Assujettie à la TFP</option>
+                <option value="exoneree">Exonérée de la TFP</option>
+              </select>
             </label>
           </div>
         </div>
@@ -443,7 +461,7 @@
             <label>N° départ demande complément
               <input type="text" id="pl_editer_num_depart_demande_complement" />
             </label>
-            <label>Date dépôt complément
+            <label class="pl_grid_newrow">Date dépôt complément
               <input type="date" id="pl_editer_date_depot_complement" />
             </label>
             <label>N° arrivé dépôt complément
@@ -462,7 +480,7 @@
             </label>
             <label>Date commission
               <input type="date" id="pl_editer_date_commission" disabled />
-              <span class="pl_montant_note">Géré depuis la section "Commission" (dti.html)</span>
+              <span class="pl_montant_note">Géré depuis la page comm.html</span>
             </label>
             <label>N° commission UR
               <input type="text" id="pl_editer_num_commission" disabled />
@@ -470,8 +488,14 @@
             <label>N° commission année date demande
               <input type="text" id="pl_editer_num_commission_annee" disabled />
             </label>
-            <label>PV envoyé le (au siège)
-              <input type="date" id="pl_editer_date_pv_envoi_siege" />
+            <label>Année commission
+              <input type="text" id="pl_editer_annee_commission" disabled />
+            </label>
+            <label>État commission
+              <input type="text" id="pl_editer_etat_commission" disabled />
+            </label>
+            <label>Date report commission
+              <input type="date" id="pl_editer_date_report_commission" disabled />
             </label>
           </div>
         </div>
@@ -489,11 +513,11 @@
 
         <div class="pl_editer_panel" data-editer-panel="decision">
           <div class="pl_form_grid pl_form_grid_3">
-            <label>Montant agréé (en lettres arabes)
-              <input type="text" id="pl_editer_montant_agree_lettre" />
-            </label>
-            <label>Date décision de financement
+            <label>Date envoi décision
               <input type="date" id="pl_editer_date_decision" />
+            </label>
+            <label>N° envoi décision
+              <input type="text" id="pl_editer_num_envoi_decision" />
             </label>
           </div>
         </div>
@@ -579,6 +603,10 @@
           <label>Date fin
             <input type="date" id="pl_real_date_fin" />
           </label>
+          <div class="pl_jours_bloc" id="pl_real_jours_bloc" hidden>
+            <span id="pl_real_jours_titre"></span>
+            <div class="pl_jours_liste" id="pl_real_jours_liste"></div>
+          </div>
           <label>Horaire
             <input type="text" id="pl_real_horaire" />
           </label>
@@ -616,7 +644,7 @@
        Partenaires de part.html). Sélection → remplit Raison Sociale dans
        pl_real_cabinet, Agrément/Matricule dans les champs cachés associés,
        puis ouvre pl_modal_cabinet_propager. -->
-  <div class="modal_overlay" id="pl_modal_cabinet_choix">
+  <div class="modal_overlay" id="pl_modal_cabinet_choix" data-no-dirty>
     <div class="modal_dialog">
       <div class="modal_header">
         <h3>Choisir un cabinet</h3>
@@ -644,7 +672,7 @@
        d'autres actions dont le cabinet est actuellement vide (toutes, ou
        une sélection). L'option "Toutes" n'est proposée que si TOUTES les
        autres actions ont un cabinet vide. -->
-  <div class="modal_overlay" id="pl_modal_cabinet_propager">
+  <div class="modal_overlay" id="pl_modal_cabinet_propager" data-no-dirty>
     <div class="modal_dialog">
       <div class="modal_header">
         <h3>Appliquer le cabinet</h3>
@@ -666,6 +694,50 @@
       </div>
       <div class="dti_editer_footer">
         <button type="button" class="btn_success" id="pl_cabinet_propager_btn_valider"><i class="bi bi-check-lg"></i> Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fiche cabinet (plan DTC) — même formulaire que part.html (Sheet Base, onglet "cabinets").
+       Ouverte depuis l'icône devant le nom du cabinet dans Réalisation : màj si absent de la base, voir sinon. -->
+  <div class="modal_overlay" id="pl_modal_cabinet_fiche" data-no-dirty>
+    <div class="modal_dialog">
+      <div class="modal_header">
+        <h3>Cabinet de formation</h3>
+        <button type="button" class="modal_close" data-close-modal="pl_modal_cabinet_fiche"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal_body">
+        <form id="pl_cab_form">
+          <input type="hidden" name="_row" />
+          <div class="ese_form_grid">
+            <label>Agrément <input type="text" name="Agrément" required /></label>
+            <label>Raison Sociale <input type="text" name="Raison Sociale" required /></label>
+            <label>Arabe <input type="text" name="Arabe" dir="rtl" /></label>
+            <label>Matricule <input type="text" name="Matricule" /></label>
+            <div class="ese_form_field_wide">
+              <span>Coordonnées</span>
+              <div class="coord_group">
+                <label>Tél <input type="tel" id="pl_cab_coord_tel" /></label>
+                <label>Tél2 <input type="tel" id="pl_cab_coord_tel2" /></label>
+                <label>Email <input type="email" id="pl_cab_coord_email" /></label>
+                <label>Fax <input type="text" id="pl_cab_coord_fax" /></label>
+                <label>Adresse <input type="text" id="pl_cab_coord_adresse" /></label>
+              </div>
+            </div>
+            <label>Responsable <input type="text" name="Responsable" /></label>
+            <div class="ese_form_field_wide">
+              <span>Coordonnées RESP</span>
+              <div class="coord_group">
+                <label>Tél <input type="tel" id="pl_cab_coordresp_tel" /></label>
+                <label>Tél2 <input type="tel" id="pl_cab_coordresp_tel2" /></label>
+                <label>Email <input type="email" id="pl_cab_coordresp_email" /></label>
+              </div>
+            </div>
+          </div>
+          <div class="ese_form_actions">
+            <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -734,6 +806,10 @@
           <label>Date fin
             <input type="date" id="pl_planif_date_fin" />
           </label>
+          <div class="pl_jours_bloc" id="pl_planif_jours_bloc" hidden>
+            <span id="pl_planif_jours_titre"></span>
+            <div class="pl_jours_liste" id="pl_planif_jours_liste"></div>
+          </div>
           <label>Horaire
             <input type="text" id="pl_planif_horaire" />
           </label>
@@ -741,11 +817,17 @@
             <input type="text" id="pl_planif_lieu" />
           </label>
           <label>Formateur
-            <input type="text" id="pl_planif_formateur" />
+            <input type="text" id="pl_planif_formateur" disabled />
+            <span class="pl_formateur_change" id="pl_planif_formateur_note" aria-live="polite"></span>
           </label>
           <label>CIN formateur
-            <input type="text" id="pl_planif_cin" />
+            <input type="text" id="pl_planif_cin" disabled />
           </label>
+          <div class="pl_formateur_actions">
+            <button type="button" class="btn_info" id="pl_planif_btn_changer_formateur">
+              <i class="bi bi-person-gear"></i> Changer de formateur
+            </button>
+          </div>
         </div>
       </div>
       <div class="dti_editer_footer">
@@ -754,53 +836,13 @@
     </div>
   </div>
 
-  <!-- Modale "Ajouter une confirmation" — une case à cocher par action,
-       cochée automatiquement si sa date de confirmation est déjà remplie ;
-       cocher/décocher une action puis "Enregistrer" renseigne/efface sa date
-       de confirmation (la même date pour toutes les actions cochées). -->
-  <div class="modal_overlay" id="pl_modal_confirmation">
-    <div class="modal_dialog">
-      <div class="modal_header">
-        <h3>Ajouter une confirmation</h3>
-        <button type="button" class="modal_close" data-close-modal="pl_modal_confirmation"><i class="bi bi-x-lg"></i></button>
-      </div>
-      <div class="modal_body">
-        <div class="pl_form_grid">
-          <label>Date Confirmation
-            <input type="date" id="pl_confirmation_date" />
-          </label>
-        </div>
-        <ul class="pl_confirmation_list" id="pl_confirmation_list"></ul>
-      </div>
-      <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_confirmation_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modale "Imprimer" — liste les fichiers déjà déposés sur le Drive pour
-       ce plan (voir chargerFichiersImprimer() / listFichiersPlan côté
-       Code.gs) ; un clic ouvre le fichier dans un nouvel onglet, prêt à
-       imprimer depuis le lecteur PDF du navigateur. -->
-  <div class="modal_overlay" id="pl_modal_imprimer">
-    <div class="modal_dialog">
-      <div class="modal_header">
-        <h3>Imprimer</h3>
-        <button type="button" class="modal_close" data-close-modal="pl_modal_imprimer"><i class="bi bi-x-lg"></i></button>
-      </div>
-      <div class="modal_body">
-        <div class="pl_print_choix" id="pl_print_choix"></div>
-      </div>
-    </div>
-  </div>
-
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/format.js"></script>
   <script src="js/navbar_breadcrumb.js"></script>
+  <script src="js/modal_forms.js"></script>
   <script src="js/sticky_metiers.js"></script>
   <script src="js/section_toggles.js"></script>
-  <script src="js/ui_common.js"></script>
   <script>
 /* ============================================================
    PLAN.JS
@@ -811,12 +853,47 @@
    exportPlanToDrive) EST le plan enregistré.
 
    Édition des métadonnées (date/état/montant) et des actions : tout se
-   fait en mémoire (planWorking), avec l'alerte "Données à sauvegarder !"
+   fait en mémoire (planWorking), avec l'alerte "Données à enregistrer !"
    (même principe que fi.html) — la persistance Drive n'a lieu qu'au clic
    sur le bouton "Enregistrer" du bandeau.
    ============================================================ */
 
-let planWorking = null; // { entreprise, matricule, calculId, anneeFi, budgetFi, anneeDti, date, etat, montant, actions[] }
+/* Type de plan, d'après l'URL : plan.html?dti=<idDrive> ou plan.html?dtc=<idDrive>
+   (plan.html?id=<idDrive> reste accepté = DTI, pour les anciens liens). Détermine
+   le chargement/enregistrement (chargerPlan/exportPlanToDrive vs
+   chargerPlanDTC/enregistrerPlanDTC) et la page de retour (dti.html#plans / dtc.html#plans).
+   Pour un plan DTC, les thèmes fructueux sont les ACTIONS du plan (champ theme). */
+const PL_PARAMS = new URLSearchParams(window.location.search);
+const PLAN_TYPE = PL_PARAMS.has("dtc") ? "dtc" : "dti";
+const PAGE_ORIGINE = PLAN_TYPE === "dtc" ? "dtc.html#plans" : "dti.html#plans";
+const LIBELLE_ORIGINE = PLAN_TYPE === "dtc" ? "Droits de tirage collectifs" : "Droits de tirage individuels";
+/* Libellés propres au type de plan (DTC : partenaire / thèmes, sans import ni ajout). */
+function appliquerLibellesType() {
+  if (PLAN_TYPE !== "dtc") return;
+  const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  set("pl_lbl_entreprise", "Partenaire");
+  set("pl_lbl_actions", "Thèmes");
+  set("pl_titre_actions", "Thèmes de formation");
+  set("pl_lbl_editer_num_ese", "N° plan Partenaire");
+  // Un plan DTC n'est pas lié à un calcul FI : ni montant agréé saisi (somme des thèmes), ni régime horaire à rafraîchir.
+  ["pl_lbl_editer_montant", "pl_lbl_editer_regime"].forEach((id) => {
+    const el = document.getElementById(id); if (el) { el.hidden = true; el.style.display = "none"; }
+  });
+  ["pl_btn_import_excel", "pl_btn_ajouter_action"].forEach((id) => {
+    const el = document.getElementById(id); if (el) { el.hidden = true; el.style.display = "none"; }
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", appliquerLibellesType);
+else appliquerLibellesType();
+function urlPlan(id) { return `plan.html?${PLAN_TYPE}=${encodeURIComponent(id)}`; }
+function appliquerOrigine() {
+  const lien = document.getElementById("pl_lien_origine");
+  if (lien) { lien.href = PAGE_ORIGINE; lien.textContent = LIBELLE_ORIGINE; }
+  const retour = document.getElementById("pl_btn_retour");
+  if (retour) retour.href = PAGE_ORIGINE;
+}
+
+let planWorking = null; // { entreprise, matricule, calculId, anneeFi, budgetFi, anneeDti, date, etat, montant, situationTfp, nbActions, nbParticipations, actions[] }
 let planFileId = null;
 let planActionEditRow = null; // <tr> en cours d'édition dans la modale action, ou null (ajout)
 let plEsesCache = null; // cache de la base "eses" pour vérifier le nom via le matricule
@@ -825,13 +902,38 @@ let plEsesCache = null; // cache de la base "eses" pour vérifier le nom via le 
 // création du plan (qui garde le nom tel qu'il était à ce moment-là) : le
 // matricule, lui, ne change pas, et sert donc de référence pour retrouver
 // le nom actuel.
-async function nomEseActuel(matricule) {
-  const mat = String(matricule || "").trim();
-  if (!mat) return null;
+//
+// Nom retenu : le NOM COMMERCIAL de la base "eses". C'est lui qui sert de nom
+// au fichier du plan dans Drive (exportPlanToDrive lit plan.entreprise), donc
+// le fichier porte le nom commercial ; la raison sociale ne sert que de repli
+// quand le nom commercial est vide dans la base.
+// La colonne "Matricule" de "eses" contient "Fiscal : …" / "CNSS : …" (2 lignes) :
+// on compare donc le matricule du plan à chacune de ces valeurs (sans
+// ponctuation ni casse), puis, à défaut, au nom actuel du plan.
+function plNormMat(v) { return String(v || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase(); }
+function plClesMatEse(v) {
+  const cles = [];
+  String(v || "").split(/\r?\n|\|/).forEach((ligne) => {
+    const i = ligne.indexOf(":");
+    const k = plNormMat(i === -1 ? ligne : ligne.slice(i + 1));
+    if (k) cles.push(k);
+  });
+  return cles;
+}
+async function nomEseActuel(matricule, nomPlan) {
+  const mat = plNormMat(matricule);
+  const nom0 = String(nomPlan || "").trim().toLowerCase();
+  if (!mat && !nom0) return null;
   try {
     if (!plEsesCache) plEsesCache = await apiCall("listEses", {});
-    const ese = plEsesCache.find((e) => String(e["Matricule"] || "").trim() === mat);
-    return ese ? (ese["Raison sociale"] || ese["Nom commerciale"] || "") : null;
+    let ese = mat ? plEsesCache.find((e) => plClesMatEse(e["Matricule"]).includes(mat)) : null;
+    if (!ese && nom0) {
+      ese = plEsesCache.find((e) =>
+        [e["Raison sociale"], e["Nom commerciale"], e["Nom commercial"]].some((n) => String(n || "").trim().toLowerCase() === nom0));
+    }
+    if (!ese) return null;
+    const nom = String(ese["Nom commerciale"] || ese["Nom commercial"] || ese["Raison sociale"] || "").trim();
+    return nom || null;
   } catch (err) {
     console.error("Vérification de l'entreprise actuelle impossible :", err.message);
     return null;
@@ -839,6 +941,7 @@ async function nomEseActuel(matricule) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  document.getElementById("pl_editer_regime_horaire_refresh")?.addEventListener("click", rafraichirRegimePlan);
   document.getElementById("pl_btn_enregistrer")?.addEventListener("click", enregistrerPlan);
   document.getElementById("pl_btn_editer")?.addEventListener("click", ouvrirModalEditer);
   document.getElementById("pl_editer_btn_valider")?.addEventListener("click", validerEditionMeta);
@@ -849,12 +952,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("pl_btn_ajouter_planif")?.addEventListener("click", ouvrirModalPlanif);
   document.getElementById("pl_planif_ref")?.addEventListener("change", (e) => remplirPlanifDepuisAction(Number(e.target.value)));
   document.getElementById("pl_planif_btn_valider")?.addEventListener("click", validerPlanif);
-  document.getElementById("pl_btn_ajouter_confirmation")?.addEventListener("click", ouvrirModalConfirmation);
-  document.getElementById("pl_confirmation_btn_valider")?.addEventListener("click", validerConfirmation);
-  document.getElementById("pl_btn_imprimer")?.addEventListener("click", () => {
-    document.getElementById("pl_modal_imprimer").classList.add("is_visible");
-    chargerFichiersImprimer();
-  });
+  ["pl_planif_date_debut", "pl_planif_date_fin"].forEach((id) => document.getElementById(id)?.addEventListener("input", () => majJours(PL_JOURS.planif)));
+  ["pl_real_date_debut", "pl_real_date_fin"].forEach((id) => document.getElementById(id)?.addEventListener("input", () => majJours(PL_JOURS.real)));
+  document.getElementById("pl_planif_btn_changer_formateur")?.addEventListener("click", changerFormateurPlanif);
+  document.getElementById("pl_planif_formateur")?.addEventListener("input", majNoteFormateurPlanif);
+  document.getElementById("pl_planif_cin")?.addEventListener("input", majNoteFormateurPlanif);
   document.getElementById("pl_btn_import_excel")?.addEventListener("click", () => document.getElementById("pl_import_file")?.click());
   document.getElementById("pl_import_file")?.addEventListener("change", importerDepuisExcel);
   document.getElementById("pl_action_btn_valider")?.addEventListener("click", validerAction);
@@ -874,10 +976,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   wireModalClose();
   wireNouveauPlanModalAbandon();
 
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get("id");
+  appliquerOrigine();
+  const params = PL_PARAMS;
+  const id = params.get(PLAN_TYPE) || params.get("id");
   const calculId = params.get("calcul");
   const eseParam = params.get("ese");
+
+  // Page ouverte sans plan ni calcul : rien à afficher -> retour à la page d'origine.
+  if (!id && !calculId) {
+    alert("Aucun plan sélectionné. Ouvrez un plan depuis la liste.");
+    window.location.href = PAGE_ORIGINE;
+    return;
+  }
 
   try {
     if (id) {
@@ -896,30 +1006,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 function wireNouveauPlanModalAbandon() {
   const modal = document.getElementById("pl_modal_nouveau_plan");
   if (!modal) return;
-  const abandonner = () => { if (!planFileId) window.location.href = "dti.html#plans"; };
+  const abandonner = () => { if (!planFileId) window.location.href = PAGE_ORIGINE; };
   modal.querySelector(".modal_close")?.addEventListener("click", abandonner);
   modal.addEventListener("click", (e) => { if (e.target === modal) abandonner(); });
 }
 
 // Fermeture générique des modales (clic sur [data-close-modal] ou l'overlay).
-function wireModalClose() {
-  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-    btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
-  });
-  document.querySelectorAll(".modal_overlay").forEach((overlay) => {
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("is_visible"); });
-  });
-}
-function closeModal(id) { document.getElementById(id)?.classList.remove("is_visible"); }
+// Croix, clic en dehors et Échap : js/modal_forms.js (confirmation + alerte).
+function wireModalClose() {}
+function closeModal(id) { closeFormModal(id); }
 
 /* ---------------- Sections repliables ----------------
    .block_metiers_accordion / .section_toggle_btn : voir js/section_toggles.js
    (partagé) pour le chevron - sections repliées par défaut, chevron déplie
    la section et replie les autres de la page, scroll uniquement au dépli.
    Spécifique à cette page : un clic sur un AUTRE bouton de l'entête d'une
-   section repliée la déplie d'abord (en repliant les autres, comme le
-   ferait le chevron) sans déclencher l'action propre du bouton ; un second
-   clic, section déjà dépliée, exécute normalement l'action. */
+   section repliée la déplie (en repliant les autres, comme le ferait le
+   chevron) ET exécute l'action du bouton (affichage de sa modale). */
 function wireMetierHeaderCapture() {
   document.querySelectorAll(".block_metiers_accordion").forEach((section) => {
     const header = section.querySelector(".block_metiers_header");
@@ -928,9 +1031,8 @@ function wireMetierHeaderCapture() {
     header.querySelectorAll("button").forEach((btn) => {
       if (btn === toggleBtn) return;
       btn.addEventListener("click", (e) => {
+        // Section repliée : on la déplie ET l'action du bouton (modale) s'exécute dans la foulée.
         if (section.classList.contains("is_collapsed")) {
-          e.stopImmediatePropagation();
-          e.preventDefault();
           expandMetierSection(section);
           collapseOtherMetierSections(section);
         }
@@ -943,53 +1045,30 @@ function wireMetierHeaderCapture() {
 
 async function chargerPlanExistant(fileId) {
   planFileId = fileId;
+  if (PLAN_TYPE === "dtc") {
+    const data = await apiCall("chargerPlanDTC", { fileId });
+    delete data.themes; // reconstitué côté serveur ; on travaille sur les actions
+    planWorking = {
+      ...data,
+      entreprise: data.sigle || data.etablissement || "", // sigle = équivalent du nom commercial (DTI)
+      anneeDti: String(data.date || data.dateCommission || "").slice(0, 4),
+      actions: Array.isArray(data.actions) ? data.actions : []
+    };
+    history.replaceState(null, "", urlPlan(fileId));
+    afficherPlan();
+    return;
+  }
   const data = await apiCall("chargerPlan", { fileId });
   planWorking = { ...data, actions: Array.isArray(data.actions) ? data.actions : [] };
-  history.replaceState(null, "", `plan.html?id=${fileId}`);
+  history.replaceState(null, "", urlPlan(fileId));
 
-  const nomActuel = await nomEseActuel(planWorking.matricule);
+  const nomActuel = await nomEseActuel(planWorking.matricule, planWorking.entreprise);
   if (nomActuel && nomActuel !== planWorking.entreprise) {
     planWorking.entreprise = nomActuel;
     marquerDonneesNonSauvegardees();
   }
 
-  await appliquerLettreApprobationDetectee();
-
   afficherPlan();
-}
-
-// Recherche, dans le dossier Drive de l'année DTI du plan, la lettre
-// d'approbation déjà envoyée depuis Word (nommée "LETTRE APPROB DTI<année>
-// <entreprise> <date d'envoi ddMMyyyy><n° départ sur 3 chiffres>.pdf" par
-// ProposerEnvoiPdfDrive côté .docm, voir infosLettreApprobation côté
-// Code.gs) et préremplit automatiquement la date/n° départ correspondants
-// dans planWorking, pour éviter une ressaisie manuelle dans la modale
-// "Editer" (voir ouvrirModalEditer, qui affiche ces deux champs). N'écrase
-// rien si aucune lettre n'est trouvée (ancien export sans suffixe date+n°,
-// ou lettre pas encore envoyée) ; si les valeurs détectées diffèrent de
-// celles déjà enregistrées, marque le plan comme modifié pour inciter à
-// "Enregistrer".
-async function appliquerLettreApprobationDetectee() {
-  try {
-    const infos = await apiCall("infosLettreApprobation", {
-      anneeDti: planWorking.anneeDti,
-      entreprise: planWorking.entreprise
-    });
-    if (!infos) return;
-
-    if (
-      planWorking.dateDepartLettreApprobation !== infos.date ||
-      planWorking.numDepartLettreApprobation !== infos.numDepart
-    ) {
-      planWorking.dateDepartLettreApprobation = infos.date;
-      planWorking.numDepartLettreApprobation = infos.numDepart;
-      marquerDonneesNonSauvegardees();
-    }
-  } catch (err) {
-    // Pas bloquant : en cas d'échec, l'utilisateur garde la main pour saisir
-    // manuellement la date/n° départ dans la modale "Editer".
-    console.error("Recherche lettre d'approbation :", err);
-  }
 }
 
 // Calcul FI en attente de validation via la modale "Nouveau plan"
@@ -1001,14 +1080,15 @@ let planPendingCalcul = null;
 async function demarrerNouveauPlan(calculId, eseParam) {
   const calcul = await apiCall("chargerCalcul", { fileId: calculId });
   const matricule = calcul.matricule || "";
-  const nomActuel = await nomEseActuel(matricule);
+  const nomActuel = await nomEseActuel(matricule, eseParam || calcul.entreprise);
   planPendingCalcul = {
     entreprise: nomActuel || eseParam || calcul.entreprise,
     matricule,
     calculId,
     anneeFi: calcul.annee,
     budgetFi: calcul.budget,
-    anneeDti: calcul.anneeDti || new Date().getFullYear()
+    anneeDti: calcul.anneeDti || new Date().getFullYear(),
+    regimeHoraire: String(calcul.regime || "").trim().toUpperCase() // régime horaire du calcul FI
   };
   ouvrirModalNouveauPlan();
 }
@@ -1020,7 +1100,7 @@ function ouvrirModalNouveauPlan() {
   document.getElementById("pl_nouveau_plan_date").value = new Date().toISOString().slice(0, 10);
   document.getElementById("pl_nouveau_plan_num").value = "";
   document.getElementById("pl_nouveau_plan_num_ese").value = "";
-  document.getElementById("pl_modal_nouveau_plan")?.classList.add("is_visible");
+  openFormModal("pl_modal_nouveau_plan");
 }
 
 async function enregistrerNouveauPlan() {
@@ -1042,7 +1122,7 @@ async function enregistrerNouveauPlan() {
     const { id } = await apiCall("exportPlanToDrive", { plan });
     planFileId = id;
     planWorking = plan;
-    history.replaceState(null, "", `plan.html?id=${id}`);
+    history.replaceState(null, "", urlPlan(id));
     closeModal("pl_modal_nouveau_plan");
     afficherPlan();
   } catch (err) {
@@ -1054,22 +1134,63 @@ async function enregistrerNouveauPlan() {
 
 /* ---------------- Affichage ---------------- */
 
+/* Plan DTC : réf plan = PRC/<sigle, S final -> _34>/<n° plan partenaire>/<année>/SA ; réf thème = réf plan + /TH.<n>.
+   Même règle que refPlanDTC() de Code.gs (qui refait le calcul à l'enregistrement) ; recalculé ici à chaque affichage
+   pour que « Valider » dans la modale Editer mette les réfs à jour sans attendre l'enregistrement. */
+function majRefsDTC() {
+  if (PLAN_TYPE !== "dtc" || !planWorking) return;
+  const sigle = String(planWorking.sigle || "").trim().replace(/S$/i, "_34");
+  const brut = String(planWorking.numPlanEse || planWorking.numPlan || "").trim();
+  const annee = String(planWorking.date || planWorking.dateCommission || "").slice(0, 4) || String(new Date().getFullYear());
+  const ref = (sigle && brut) ? `PRC/${sigle}/${Number(brut) || brut}/${annee}/SA` : "";
+  planWorking.refPlan = ref;
+  (planWorking.actions || []).forEach((a, i) => { a.ref = ref ? `${ref}/TH.${i + 1}` : ""; });
+}
+
 function afficherPlan() {
+  majRefsDTC();
   document.querySelectorAll('[data-field="entreprise"]').forEach((el) => { el.textContent = planWorking.entreprise || "----"; });
+  if (PLAN_TYPE === "dtc") {
+    // Titre DTC : "Plan <Sigle> <Domaine>"
+    const titre = ["Plan", planWorking.entreprise, planWorking.domaine].filter(Boolean).join(" ");
+    const h1 = document.querySelector(".page_title");
+    if (h1) h1.textContent = titre;
+    document.title = `${titre} — URSAPP`;
+  }
   document.querySelector('[data-field="matricule"]').textContent = planWorking.matricule || "----";
   document.querySelector('[data-field="date"]').textContent = planWorking.date || "----";
   document.querySelector('[data-field="numPlan"]').textContent = planWorking.numPlan || "----";
   document.querySelector('[data-field="montant"]').textContent = planWorking.montant ? formatMontant(planWorking.montant) : "----";
   document.querySelector('[data-field="etat"]').innerHTML = `<span class="dti_etat_badge ${etatBadgeClass(planWorking.etat)}">${planWorking.etat || "Demandé"}</span>`;
-  document.querySelector('[data-field="refPlan"]').textContent = construireRefPlan(planWorking) || "----";
+  document.querySelector('[data-field="refPlan"]').textContent = (PLAN_TYPE === "dtc" ? planWorking.refPlan : construireRefPlan(planWorking)) || "----";
 
   renderActionsTable();
   renderRealisationTable();
   renderFacturationTable();
+  majCompteurs();
+  chargerCabinetsPlanDTC();
 }
 
-/* Référence du plan : PI/<matricule sans lettres + 1re et 3e lettre>/<n° plan>/<année>/<n° plan sur 2 chiffres>/SA
-   Ex. matricule 1820269AAM000, plan n°1, année 2026 → PI/1820269AM/1/2026/01/SA */
+/* Compteurs du plan, repris dans le tableau des plans de la commission régionale :
+   nombre d'actions = lignes de la section Actions ; participations = somme des
+   bénéficiaires (H + F) de ces actions. Gardés dans le plan (nbActions,
+   nbParticipations) à chaque affichage et à l'enregistrement. */
+function majCompteurs() {
+  if (!planWorking) return;
+  const actions = Array.isArray(planWorking.actions) ? planWorking.actions : [];
+  const entier = (v) => { const n = parseInt(v, 10); return Number.isNaN(n) ? 0 : n; };
+  planWorking.nbActions = actions.length;
+  planWorking.nbParticipations = actions.reduce((somme, a) => somme + entier(a.benefH) + entier(a.benefF), 0);
+  const elA = document.querySelector('[data-field="nbActions"]');
+  const elP = document.querySelector('[data-field="nbParticipations"]');
+  if (elA) elA.textContent = planWorking.nbActions || "----";
+  if (elP) elP.textContent = planWorking.nbParticipations || "----";
+}
+
+/* Référence du plan : PI/<matricule sans lettres + 1re et 3e lettre>/1/<année>/<n° plan Ese sur 2 chiffres>/SA
+   Ex. matricule 1820269AAM000, année 2026, plan Ese n°1 → PI/1820269AM/1/2026/01/SA
+   - le "1" après le matricule est fixe (ne change jamais, même avec un autre N° plan UR) ;
+   - le "01" avant "/SA" est le n° du plan PAR ENTREPRISE (numPlanEse), pas le N° plan UR. */
 function construireRefPlan(plan) {
   if (!plan) return "";
   const matricule = String(plan.matricule || "").trim();
@@ -1077,11 +1198,11 @@ function construireRefPlan(plan) {
   const chiffres = (matricule.match(/^\d+/) || [""])[0];
   const lettres = matricule.replace(/[^A-Za-z]/g, "");
   const abrev = (lettres[0] || "") + (lettres[2] || "");
-  const num = String(plan.numPlan || "").trim();
-  if (!num) return "";
+  const numEse = String(plan.numPlanEse || "").trim();
+  if (!numEse) return "";
   const annee = plan.anneeDti || (plan.date ? String(plan.date).slice(0, 4) : new Date().getFullYear());
-  const num2 = String(Number(num) || num).padStart(2, "0");
-  return `PI/${chiffres}${abrev}/${num}/${annee}/${num2}/SA`;
+  const numEse2 = String(Number(numEse) || numEse).padStart(2, "0");
+  return `PI/${chiffres}${abrev}/1/${annee}/${numEse2}/SA`;
 }
 
 // Même mapping état → couleur que dti.html#plans (voir DTI.CSS).
@@ -1121,33 +1242,58 @@ function activerOngletEditer(nom) {
   });
 }
 
+// Plans sans régime horaire : le récupère depuis le calcul FI lié (champ seulement
+// rempli ; enregistré avec "Valider" puis "Enregistrer" comme les autres champs).
+async function rafraichirRegimePlan() {
+  const btn = document.getElementById("pl_editer_regime_horaire_refresh");
+  if (!planWorking?.calculId) { alert("Ce plan n'est lié à aucun calcul Formation initiale."); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const calcul = await apiCall("chargerCalcul", { fileId: planWorking.calculId });
+    const regime = String(calcul.regime || "").trim().toUpperCase();
+    if (!regime) { alert("Le calcul Formation initiale lié n'indique aucun régime horaire."); return; }
+    document.getElementById("pl_editer_regime_horaire").value = regime;
+    if (btn) btn.style.display = "none";
+  } catch (err) {
+    alert(`Impossible de lire le calcul Formation initiale : ${err.message}`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function ouvrirModalEditer() {
   activerOngletEditer("demande");
   document.getElementById("pl_editer_date").value = planWorking.date || "";
   document.getElementById("pl_editer_num").value = planWorking.numPlan || "";
   document.getElementById("pl_editer_num_ese").value = planWorking.numPlanEse || "";
+  document.getElementById("pl_editer_mail").value = planWorking.mail || "";
   document.getElementById("pl_editer_etat").value = planWorking.etat || "Demandé";
   document.getElementById("pl_editer_montant").value = planWorking.montant || "";
   document.getElementById("pl_editer_montant_demande").value = planWorking.montantDemande || "";
   document.getElementById("pl_editer_regime_horaire").value = planWorking.regimeHoraire || "";
+  const btnRegime = document.getElementById("pl_editer_regime_horaire_refresh");
+  if (btnRegime) btnRegime.style.display = planWorking.regimeHoraire ? "none" : ""; // seulement si le plan n'a pas de régime
   document.getElementById("pl_editer_actions_demandees").value = planWorking.actionsDemandees || "";
+  document.getElementById("pl_editer_situation_tfp").value = planWorking.situationTfp || "";
   document.getElementById("pl_editer_num_arrivee_demande").value = planWorking.numArriveeDemande || "";
   document.getElementById("pl_editer_date_commission").value = planWorking.dateCommission || "";
   document.getElementById("pl_editer_num_commission").value = planWorking.numCommission || "";
   document.getElementById("pl_editer_num_commission_annee").value = planWorking.numCommissionAnnee || "";
-  document.getElementById("pl_editer_date_pv_envoi_siege").value = planWorking.datePvEnvoiSiege || "";
+  document.getElementById("pl_editer_annee_commission").value = planWorking.anneeCommission || "";
+  document.getElementById("pl_editer_etat_commission").value = planWorking.etatCommission || "";
+  document.getElementById("pl_editer_date_report_commission").value = planWorking.dateReportCommission || "";
   document.getElementById("pl_editer_date_lettre_commission").value = planWorking.dateLettreCommission || "";
   document.getElementById("pl_editer_num_depart_lettre_commission").value = planWorking.numDepartLettreCommission || "";
   document.getElementById("pl_editer_num_depart_lettre_approbation").value = planWorking.numDepartLettreApprobation || "";
   document.getElementById("pl_editer_date_depart_lettre_approbation").value = planWorking.dateDepartLettreApprobation || "";
-  document.getElementById("pl_editer_montant_agree_lettre").value = planWorking.montantAgreeLettreArabe || "";
   document.getElementById("pl_editer_date_decision").value = planWorking.dateDecision || "";
+  document.getElementById("pl_editer_num_envoi_decision").value = planWorking.numEnvoiDecision || "";
   document.getElementById("pl_editer_date_demande_complement").value = planWorking.dateDemandeComplement || "";
   document.getElementById("pl_editer_num_depart_demande_complement").value = planWorking.numDepartDemandeComplement || "";
   document.getElementById("pl_editer_date_depot_complement").value = planWorking.dateDepotComplement || "";
   document.getElementById("pl_editer_num_arrivee_depot_complement").value = planWorking.numArriveeDepotComplement || "";
   verifierMontantPlafond();
-  document.getElementById("pl_modal_editer").classList.add("is_visible");
+  openFormModal("pl_modal_editer");
 }
 
 function verifierMontantPlafond() {
@@ -1180,22 +1326,23 @@ function validerEditionMeta() {
   planWorking.date = document.getElementById("pl_editer_date").value;
   planWorking.numPlan = document.getElementById("pl_editer_num").value.trim();
   planWorking.numPlanEse = document.getElementById("pl_editer_num_ese").value.trim();
+  planWorking.mail = document.getElementById("pl_editer_mail").value.trim();
   planWorking.etat = document.getElementById("pl_editer_etat").value;
   planWorking.montant = montant;
   planWorking.montantDemande = parseDecimal(document.getElementById("pl_editer_montant_demande").value);
   planWorking.regimeHoraire = document.getElementById("pl_editer_regime_horaire").value.trim();
   planWorking.actionsDemandees = document.getElementById("pl_editer_actions_demandees").value.trim();
+  planWorking.situationTfp = document.getElementById("pl_editer_situation_tfp").value;
   planWorking.numArriveeDemande = document.getElementById("pl_editer_num_arrivee_demande").value.trim();
   planWorking.dateCommission = document.getElementById("pl_editer_date_commission").value;
   planWorking.numCommission = document.getElementById("pl_editer_num_commission").value.trim();
   planWorking.numCommissionAnnee = document.getElementById("pl_editer_num_commission_annee").value.trim();
-  planWorking.datePvEnvoiSiege = document.getElementById("pl_editer_date_pv_envoi_siege").value;
   planWorking.dateLettreCommission = document.getElementById("pl_editer_date_lettre_commission").value;
   planWorking.numDepartLettreCommission = document.getElementById("pl_editer_num_depart_lettre_commission").value.trim();
   planWorking.numDepartLettreApprobation = document.getElementById("pl_editer_num_depart_lettre_approbation").value.trim();
   planWorking.dateDepartLettreApprobation = document.getElementById("pl_editer_date_depart_lettre_approbation").value;
-  planWorking.montantAgreeLettreArabe = document.getElementById("pl_editer_montant_agree_lettre").value.trim();
   planWorking.dateDecision = document.getElementById("pl_editer_date_decision").value;
+  planWorking.numEnvoiDecision = document.getElementById("pl_editer_num_envoi_decision").value.trim();
   planWorking.dateDemandeComplement = document.getElementById("pl_editer_date_demande_complement").value;
   planWorking.numDepartDemandeComplement = document.getElementById("pl_editer_num_depart_demande_complement").value.trim();
   planWorking.dateDepotComplement = document.getElementById("pl_editer_date_depot_complement").value;
@@ -1240,7 +1387,7 @@ function renderSectionTable(key, options = {}) {
   if (actions.length === 0) {
     tbody.innerHTML = "";
     if (emptyEl) emptyEl.hidden = false;
-    if (statutEl) statutEl.textContent = "Aucune action";
+    if (statutEl) statutEl.textContent = (PLAN_TYPE === "dtc" && key === "actions") ? "Aucun thème" : "Aucune action";
     return;
   }
   if (emptyEl) emptyEl.hidden = true;
@@ -1250,22 +1397,37 @@ function renderSectionTable(key, options = {}) {
       ${cfg.cols.map((c) => {
         const v = a[c] ?? "";
         if (c === "theme") return `<td class="pl_theme_cell" title="${String(v).replace(/"/g, "&quot;")}">${v}</td>`;
+        if (c === "ref") return `<td title="${String(v).replace(/"/g, "&quot;")}">${refCourte(v)}</td>`;
+        if (c === "cabinet") return `<td><span class="pl_cab_cell" dir="ltr"><span dir="auto">${v}</span>${iconeCabinetPlan(v, i)}</span></td>`;
         return `<td>${v}</td>`;
       }).join("")}
-      <td class="fi_row_actions">
-        <button type="button" class="fi_row_edit" title="Modifier" data-editer-ligne="${i}"><i class="bi bi-pencil"></i></button>
-        ${options.suppression ? `<button type="button" class="fi_row_delete" title="Supprimer" data-supprimer-action="${i}"><i class="bi bi-trash3"></i></button>` : ""}
+      <td class="row_actions">
+        <button type="button" class="row_action row_action_edit fi_row_edit" title="Modifier" data-editer-ligne="${i}"><i class="bi bi-pencil"></i></button>
+        ${options.suppression ? `<button type="button" class="row_action row_action_delete fi_row_delete" title="Supprimer" data-supprimer-action="${i}"><i class="bi bi-trash3"></i></button>` : ""}
       </td>
     </tr>`).join("");
 
   tbody.querySelectorAll("[data-editer-ligne]").forEach((btn) => {
     btn.addEventListener("click", () => cfg.edit(Number(btn.dataset.editerLigne)));
   });
+  tbody.querySelectorAll("[data-cabinet-fiche]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      plFicheActionIndex = btn.dataset.cabinetAction !== undefined ? Number(btn.dataset.cabinetAction) : null;
+      ouvrirFicheCabinet(btn.dataset.cabinetFiche);
+    });
+  });
   tbody.querySelectorAll("[data-supprimer-action]").forEach((btn) => {
     btn.addEventListener("click", () => supprimerAction(Number(btn.dataset.supprimerAction)));
   });
 
   if (statutEl) statutEl.innerHTML = options.statut ? options.statut(actions) : `<strong>${actions.length}</strong> action${plurielS(actions.length)}`;
+}
+
+/* Affichage court d'une réf d'action/thème : dernier segment (".../AC.001" -> "AC.001", ".../TH.1" -> "TH.1").
+   La réf entière reste dans les données (a.ref) et en infobulle. */
+function refCourte(ref) {
+  const t = String(ref ?? "");
+  return t.slice(t.lastIndexOf("/") + 1);
 }
 
 /* Pluriel automatique : "s" dès que n > 1. */
@@ -1277,19 +1439,23 @@ function celluleRemplie(v) { return String(v ?? "").trim() !== ""; }
 function renderActionsTable() {
   renderSectionTable("actions", {
     suppression: true,
-    statut: (actions) => `<strong>${actions.length}</strong> action${plurielS(actions.length)}`
+    statut: (actions) => `<strong>${actions.length}</strong> ${PLAN_TYPE === "dtc" ? "thème" : "action"}${plurielS(actions.length)}`
   });
 }
 
-/* Réalisation : chaque cellule "Agréés suivi" remplie (même avec 0)
-   compte pour une action réalisée. */
+/* Réalisation : une action est "planifiée" dès que sa date de planification
+   est remplie (la confirmation vient après) ; chaque cellule "Agréés suivi"
+   remplie (même avec 0) compte pour une action réalisée. */
 function renderRealisationTable() {
   renderSectionTable("realisation", {
     statut: (actions) => {
+      const planifiees = actions.filter((a) => celluleRemplie(a.datePlanif)).length;
       const realisees = actions.filter((a) => celluleRemplie(a.agreesSuivi)).length;
+      if (planifiees === 0) return "Aucune action planifiée";
+      const txtPlanif = `<strong>${planifiees}</strong> action${plurielS(planifiees)} planifiée${plurielS(planifiees)}`;
       return realisees > 0
-        ? `<strong>${realisees}</strong> action${plurielS(realisees)} réalisée${plurielS(realisees)}`
-        : "Aucune action réalisée";
+        ? `${txtPlanif} et <strong>${realisees}</strong> action${plurielS(realisees)} réalisée${plurielS(realisees)}`
+        : `${txtPlanif} et aucune action réalisée`;
     }
   });
 }
@@ -1312,6 +1478,8 @@ function rafraichirTables() {
   renderActionsTable();
   renderRealisationTable();
   renderFacturationTable();
+  majCompteurs();
+  chargerCabinetsPlanDTC();
 }
 
 const val = (id) => document.getElementById(id)?.value ?? "";
@@ -1352,20 +1520,68 @@ const PL_IMPORT_MAP = {
   "observations": "observations"
 };
 
+const plSansAccents = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Table d'import sans accents + alias courants (le tableur peut dire
+// "Date de planification", "Date de début", "Heure"…).
+const PL_IMPORT_MAP_NORM = (() => {
+  const m = {};
+  Object.keys(PL_IMPORT_MAP).forEach((k) => { m[plSansAccents(k)] = PL_IMPORT_MAP[k]; });
+  Object.assign(m, {
+    "date de planification": "datePlanif", "date planif": "datePlanif", "planification": "datePlanif",
+    "date de debut": "dateDebut", "debut": "dateDebut", "du": "dateDebut",
+    "date de fin": "dateFin", "fin": "dateFin", "au": "dateFin",
+    "horaires": "horaire", "heure": "horaire", "heures": "horaire",
+    "date de confirmation": "dateConfirmation"
+  });
+  return m;
+})();
+
 function plNormEntete(h) {
-  return String(h ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  // minuscules, sans accents, sans suffixe "_1" ajouté par Excel aux en-têtes répétés
+  return plSansAccents(String(h ?? "").replace(/\s+/g, " ").trim().toLowerCase()).replace(/_\d+$/, "");
 }
 
-// Les dates Excel arrivent en numéro de série ou en Date : on normalise en AAAA-MM-JJ.
+const plPad2 = (n) => String(n).padStart(2, "0");
+
+// Date Excel (Date, numéro de série ou texte jj/mm/aaaa) -> AAAA-MM-JJ.
+// Pour un objet Date on lit les composantes LOCALES (+12 h pour absorber les
+// décalages de fuseau/secondes de SheetJS) : toISOString() décalait d'un jour.
+function plNormDate(v) {
+  if (v instanceof Date) {
+    if (isNaN(v)) return "";
+    const d = new Date(v.getTime() + 12 * 3600 * 1000);
+    return `${d.getFullYear()}-${plPad2(d.getMonth() + 1)}-${plPad2(d.getDate())}`;
+  }
+  if (typeof v === "number") {
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);
+  }
+  const t = String(v ?? "").trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if (m) return `${m[1]}-${plPad2(m[2])}-${plPad2(m[3])}`;
+  m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(t);
+  if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${plPad2(m[2])}-${plPad2(m[1])}`;
+  return t;
+}
+
+// Horaire : texte conservé tel quel ; cellule "heure" Excel -> HH:MM.
+function plNormHoraire(v) {
+  if (v instanceof Date) {
+    if (isNaN(v)) return "";
+    const d = new Date(v.getTime() + 30 * 1000);
+    return `${d.getHours()}:${plPad2(d.getMinutes())}`;
+  }
+  if (typeof v === "number" && v > 0 && v < 1) {
+    const mn = Math.round(v * 1440);
+    return `${Math.floor(mn / 60)}:${plPad2(mn % 60)}`;
+  }
+  return String(v ?? "").trim();
+}
+
 function plNormValeur(champ, v) {
   if (v === null || v === undefined) return "";
-  if (champ.toLowerCase().startsWith("date")) {
-    if (v instanceof Date) return v.toISOString().slice(0, 10);
-    if (typeof v === "number") {
-      const d = new Date(Date.UTC(1899, 11, 30) + v * 86400000);
-      return d.toISOString().slice(0, 10);
-    }
-  }
+  if (champ.toLowerCase().startsWith("date")) return plNormDate(v);
+  if (champ === "horaire") return plNormHoraire(v);
   return String(v).trim();
 }
 
@@ -1388,7 +1604,7 @@ async function importerDepuisExcel(event) {
     rows.forEach((row) => {
       const rec = {};
       Object.keys(row).forEach((entete) => {
-        const champ = PL_IMPORT_MAP[plNormEntete(entete)];
+        const champ = PL_IMPORT_MAP_NORM[plNormEntete(entete)];
         if (!champ) return;
         const v = plNormValeur(champ, row[entete]);
         if (v !== "") rec[champ] = v;
@@ -1432,7 +1648,7 @@ function ouvrirModalAction(index) {
   setVal("pl_action_date_planif", a?.datePlanif);
   setVal("pl_action_date_confirm", a?.dateConfirmation);
 
-  document.getElementById("pl_modal_action").classList.add("is_visible");
+  openFormModal("pl_modal_action");
 }
 
 function validerAction() {
@@ -1479,14 +1695,24 @@ function ouvrirModalPlanif() {
     return;
   }
 
-  const select = document.getElementById("pl_planif_ref");
-  select.innerHTML = actions
-    .map((a, i) => `<option value="${i}">${String(a.ref || `Action ${i + 1}`).replace(/</g, "&lt;")}</option>`)
-    .join("");
-  select.value = "0";
+  // Les actions déjà visitées (contrôlées : "Agréés suivi" rempli, même 0) ne
+  // sont plus planifiables. La valeur de l'option reste l'index d'origine.
+  const aPlanifier = actions
+    .map((a, i) => ({ a, i }))
+    .filter(({ a }) => !celluleRemplie(a.agreesSuivi));
+  if (!aPlanifier.length) {
+    alert("Aucune action à planifier : toutes les actions ont déjà été contrôlées.");
+    return;
+  }
 
-  remplirPlanifDepuisAction(0);
-  document.getElementById("pl_modal_planif").classList.add("is_visible");
+  const select = document.getElementById("pl_planif_ref");
+  select.innerHTML = aPlanifier
+    .map(({ a, i }) => `<option value="${i}">${String(a.ref || `Action ${i + 1}`).replace(/</g, "&lt;")}</option>`)
+    .join("");
+  select.value = String(aPlanifier[0].i);
+
+  remplirPlanifDepuisAction(aPlanifier[0].i);
+  openFormModal("pl_modal_planif");
 }
 
 // Recharge les champs de la modale "Ajouter une planification" à partir des
@@ -1501,6 +1727,133 @@ function remplirPlanifDepuisAction(index) {
   setVal("pl_planif_lieu", a.lieu);
   setVal("pl_planif_formateur", a.formateur);
   setVal("pl_planif_cin", a.cinFormateur);
+  verrouillerFormateurPlanif(true);
+  PL_JOURS.planif.choisis = new Set(plJoursDepuisHoraire(a.horaire));
+  majJours(PL_JOURS.planif);
+}
+
+/* ---- Jours de formation (période plus longue que la durée en jours) ----
+   Si (fin - début + 1) <> durée en jours de l'action, le premier et le dernier jour sont fixés
+   (début, fin) et l'on choisit les autres jours parmi ceux qui les séparent : durée 3 -> 1 jour,
+   durée 4 -> 2 jours, etc. Les jours retenus sont placés AVANT l'horaire :
+   "Les 08, 10 et 11/12/2026 : 8h-14h". */
+const PL_JOURS = {
+  planif: { debut: "pl_planif_date_debut", fin: "pl_planif_date_fin", horaire: "pl_planif_horaire", bloc: "pl_planif_jours_bloc", liste: "pl_planif_jours_liste", titre: "pl_planif_jours_titre", index: () => Number(val("pl_planif_ref")), choisis: new Set() },
+  real: { debut: "pl_real_date_debut", fin: "pl_real_date_fin", horaire: "pl_real_horaire", bloc: "pl_real_jours_bloc", liste: "pl_real_jours_liste", titre: "pl_real_jours_titre", index: () => planActionEditRow, choisis: new Set() }
+};
+const PL_RE_JOUR = "\\d{2}(?:\\/\\d{2})?(?:\\/\\d{4})?";   // jj, jj/mm ou jj/mm/aaaa (mois/année omis s'ils sont communs au jour suivant)
+const PL_RE_PREFIXE_JOURS = new RegExp(`^Les ${PL_RE_JOUR}(?:(?:, | et )${PL_RE_JOUR})* : `);
+
+function plIsoVersFr(iso) { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; }
+function plFrVersIso(fr) { const [d, m, y] = fr.split("/"); return `${y}-${m}-${d}`; }
+function plJoursDepuisHoraire(h) {
+  const m = String(h || "").match(PL_RE_PREFIXE_JOURS);
+  if (!m) return [];
+  const jetons = m[0].slice(4, -3).split(/, | et /);     // ex. ["07", "08", "12/12/2026"]
+  let mois = "", annee = "";
+  return jetons.reverse().map((t) => {                    // de la fin : mois/année omis = ceux du jour suivant
+    const [j, mm, aa] = t.split("/");
+    mois = mm || mois; annee = aa || annee;
+    return `${annee}-${mois}-${j}`;
+  }).reverse();
+}
+function plHoraireSansJours(h) { return String(h || "").replace(PL_RE_PREFIXE_JOURS, ""); }
+// "07, 08 et 12/12/2026" : le mois (et l'année) ne sont écrits que lorsqu'ils changent au jour suivant.
+function plListeJoursFr(isos) {
+  const fr = isos.map((iso, i) => {
+    const [y, m, d] = iso.split("-");
+    const suiv = isos[i + 1];
+    if (!suiv) return `${d}/${m}/${y}`;
+    const [y2, m2] = suiv.split("-");
+    return y !== y2 ? `${d}/${m}/${y}` : m !== m2 ? `${d}/${m}` : d;
+  });
+  return fr.length > 1 ? `${fr.slice(0, -1).join(", ")} et ${fr[fr.length - 1]}` : fr[0] || "";
+}
+function plJoursEntre(d1, d2) {           // ISO d1..d2 inclus
+  const out = [];
+  const t = new Date(`${d1}T00:00:00Z`);
+  const fin = new Date(`${d2}T00:00:00Z`);
+  for (; t <= fin; t.setUTCDate(t.getUTCDate() + 1)) out.push(t.toISOString().slice(0, 10));
+  return out;
+}
+
+// Jours à choisir : renvoie {need, candidats, fixes} ou null si la période correspond à la durée.
+function plJoursAChoisir(ctx) {
+  const a = planWorking?.actions?.[ctx.index()];
+  // Durée décimale (ex. 4,83) : la fraction compte pour un jour entier -> 5.
+  const dureeBrute = parseFloat(String(a?.dureeJr ?? "").replace(",", "."));
+  const duree = Number.isFinite(dureeBrute) ? Math.ceil(dureeBrute - 1e-9) : 0;
+  const d1 = val(ctx.debut), d2 = val(ctx.fin);
+  if (!duree || !d1 || !d2 || d2 < d1) return null;
+  const jours = plJoursEntre(d1, d2);
+  if (jours.length === duree) return null;
+  if (jours.length < duree) return { duree, span: jours.length, need: 0, candidats: [], fixes: [] };
+  return duree >= 2
+    ? { duree, span: jours.length, need: duree - 2, candidats: jours.slice(1, -1), fixes: [d1, d2] }
+    : { duree, span: jours.length, need: 1, candidats: jours, fixes: [] };
+}
+
+function majJours(ctx) {
+  const bloc = document.getElementById(ctx.bloc);
+  const liste = document.getElementById(ctx.liste);
+  const titre = document.getElementById(ctx.titre);
+  const info = plJoursAChoisir(ctx);
+  const base = plHoraireSansJours(val(ctx.horaire));
+
+  if (!info) {                                   // période = durée : pas de jours à préciser
+    bloc.hidden = true;
+    setVal(ctx.horaire, base);
+    return;
+  }
+  bloc.hidden = false;
+  if (info.span < info.duree) {
+    titre.textContent = `Période de ${info.span} jour${plurielS(info.span)} : trop courte pour une action de ${info.duree} jours.`;
+    liste.innerHTML = "";
+    setVal(ctx.horaire, base);
+    return;
+  }
+  // ne garde que les jours encore proposés, sans dépasser le nombre à choisir
+  ctx.choisis = new Set([...ctx.choisis].filter((j) => info.candidats.includes(j)).slice(0, info.need));
+  const complet = ctx.choisis.size === info.need;
+  titre.textContent = `Durée ${info.duree} jours sur ${info.span} jours : choisir ${info.need} jour${plurielS(info.need)} (${ctx.choisis.size}/${info.need}) entre le début et la fin.`;
+  liste.innerHTML = info.candidats.map((j) => {
+    const coche = ctx.choisis.has(j);
+    const bloque = !coche && complet;
+    const lib = new Date(`${j}T00:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+    return `<label class="${bloque ? "is_disabled" : ""}"><input type="checkbox" data-jour="${j}" ${coche ? "checked" : ""} ${bloque ? "disabled" : ""} /> ${lib}</label>`;
+  }).join("");
+  liste.querySelectorAll("[data-jour]").forEach((cb) => cb.addEventListener("change", () => {
+    if (cb.checked) ctx.choisis.add(cb.dataset.jour); else ctx.choisis.delete(cb.dataset.jour);
+    majJours(ctx);
+  }));
+  // Préfixe de l'horaire : tous les jours de formation, dès que la sélection est complète.
+  const jours = complet ? [...info.fixes, ...ctx.choisis].sort() : [];
+  setVal(ctx.horaire, jours.length ? `Les ${plListeJoursFr(jours)} : ${base}` : base);
+}
+
+/* Formateur / CIN : verrouillés tant que "Changer de formateur" n'est pas cliqué. */
+function verrouillerFormateurPlanif(verrouille) {
+  document.getElementById("pl_planif_formateur").disabled = verrouille;
+  document.getElementById("pl_planif_cin").disabled = verrouille;
+  document.getElementById("pl_planif_btn_changer_formateur").disabled = !verrouille;
+  document.getElementById("pl_planif_formateur_note").textContent = "";
+}
+
+function changerFormateurPlanif() {
+  verrouillerFormateurPlanif(false);
+  setVal("pl_planif_formateur", "");
+  setVal("pl_planif_cin", "");
+  document.getElementById("pl_planif_formateur").focus();
+}
+
+// "Formateur changé" : nouveau nom ET CIN saisis, différents de ceux de l'action.
+function majNoteFormateurPlanif() {
+  const a = planWorking?.actions?.[Number(val("pl_planif_ref"))] || {};
+  const nom = val("pl_planif_formateur").trim();
+  const cin = val("pl_planif_cin").trim();
+  const change = nom !== "" && cin !== "" &&
+    (nom !== String(a.formateur || "").trim() || cin !== String(a.cinFormateur || "").trim());
+  document.getElementById("pl_planif_formateur_note").textContent = change ? "Formateur changé" : "";
 }
 
 function validerPlanif() {
@@ -1508,8 +1861,31 @@ function validerPlanif() {
   const action = planWorking?.actions?.[index];
   if (!action) return;
 
+  const jours = plJoursAChoisir(PL_JOURS.planif);
+  if (jours && (jours.span < jours.duree || PL_JOURS.planif.choisis.size !== jours.need)) {
+    alert(jours.span < jours.duree
+      ? "La période est plus courte que la durée de l'action."
+      : `Choisissez ${jours.need} jour${plurielS(jours.need)} de formation.`);
+    return;
+  }
+
+  // Évite d'effacer l'ancien formateur par un changement resté incomplet.
+  const enChangement = !document.getElementById("pl_planif_formateur").disabled;
+  const avaitFormateur = celluleRemplie(action.formateur) || celluleRemplie(action.cinFormateur);
+  if (enChangement && avaitFormateur && (!val("pl_planif_formateur").trim() || !val("pl_planif_cin").trim())) {
+    alert("Saisissez le nouveau formateur et sa CIN.");
+    return;
+  }
+
+  // Formateur d'origine, conservé pour Confirmation_Actions.docm ("X au lieu de Y").
+  // Effacé si l'on revient à ce formateur.
+  const nouveau = val("pl_planif_formateur").trim();
+  const origine = String(action.formateurRemplace || action.formateur || "").trim();
+  const formateurRemplace = nouveau && origine.toLowerCase() !== nouveau.toLowerCase() ? origine : "";
+
   planWorking.actions[index] = {
     ...action,
+    formateurRemplace,
     datePlanif: val("pl_planif_date"),
     dateDebut: val("pl_planif_date_debut"),
     dateFin: val("pl_planif_date_fin"),
@@ -1520,59 +1896,6 @@ function validerPlanif() {
   };
 
   closeModal("pl_modal_planif");
-  rafraichirTables();
-  marquerDonneesNonSauvegardees();
-}
-
-/* ---------------- Modale "Ajouter une confirmation" ----------------
-   Une case à cocher par action, cochée (et activable) uniquement si sa date
-   de planification est déjà remplie — on ne peut confirmer que ce qui a été
-   planifié. Cocher/décocher puis "Enregistrer" renseigne (ou efface) la date
-   de confirmation des actions concernées, toutes avec la même date choisie
-   en haut de la modale. */
-
-function ouvrirModalConfirmation() {
-  const actions = planWorking?.actions || [];
-  if (!actions.length) {
-    alert("Aucune action à confirmer : ajoutez d'abord une action de formation.");
-    return;
-  }
-
-  setVal("pl_confirmation_date", new Date().toISOString().slice(0, 10));
-
-  const liste = document.getElementById("pl_confirmation_list");
-  liste.innerHTML = actions
-    .map((a, i) => {
-      const ref = String(a.ref || `Action ${i + 1}`).replace(/</g, "&lt;");
-      const estPlanifiee = Boolean(a.datePlanif);
-      const note = !estPlanifiee
-        ? `<span class="pl_confirmation_deja">(non planifiée)</span>`
-        : a.dateConfirmation
-        ? `<span class="pl_confirmation_deja">— confirmée le ${a.dateConfirmation}</span>`
-        : "";
-      return `
-        <li class="pl_confirmation_item">
-          <label>
-            <input type="checkbox" class="pl_confirmation_check" data-index="${i}" ${estPlanifiee ? "checked" : ""} ${estPlanifiee ? "" : "disabled"} />
-            ${ref} ${note}
-          </label>
-        </li>`;
-    })
-    .join("");
-
-  document.getElementById("pl_modal_confirmation").classList.add("is_visible");
-}
-
-function validerConfirmation() {
-  const date = val("pl_confirmation_date");
-  document.querySelectorAll(".pl_confirmation_check").forEach((cb) => {
-    const index = Number(cb.dataset.index);
-    const action = planWorking?.actions?.[index];
-    if (!action) return;
-    action.dateConfirmation = cb.checked ? date : "";
-  });
-
-  closeModal("pl_modal_confirmation");
   rafraichirTables();
   marquerDonneesNonSauvegardees();
 }
@@ -1597,11 +1920,20 @@ function ouvrirModalRealisation(index) {
   setVal("pl_real_charge_controle", a.chargeControle);
   setVal("pl_real_agrees", a.agrees);
   setVal("pl_real_agrees_suivi", a.agreesSuivi);
-  document.getElementById("pl_modal_realisation").classList.add("is_visible");
+  PL_JOURS.real.choisis = new Set(plJoursDepuisHoraire(a.horaire));
+  majJours(PL_JOURS.real);
+  openFormModal("pl_modal_realisation");
 }
 
 function validerRealisation() {
   if (planActionEditRow === null) return;
+  const jours = plJoursAChoisir(PL_JOURS.real);
+  if (jours && (jours.span < jours.duree || PL_JOURS.real.choisis.size !== jours.need)) {
+    alert(jours.span < jours.duree
+      ? "La période est plus courte que la durée de l'action."
+      : `Choisissez ${jours.need} jour${plurielS(jours.need)} de formation.`);
+    return;
+  }
   planWorking.actions[planActionEditRow] = {
     ...planWorking.actions[planActionEditRow],
     cabinet: val("pl_real_cabinet").trim(),
@@ -1623,6 +1955,123 @@ function validerRealisation() {
   marquerDonneesNonSauvegardees();
 }
 
+/* ---------------- Fiche cabinet (plan DTC) ----------------
+   Le cabinet d'une action DTC vient de la consultation (nom libre). On le recherche dans la base
+   "cabinets" (Raison Sociale ou colonne Arabe) : absent → icône màj (création, nom prérempli) ;
+   présent → icône voir (fiche modifiable). Même formulaire/champs que part.html. */
+
+const PL_CAB_COORD_LABELS = ["Tél", "Tél2", "Email", "Fax", "Adresse"];
+const PL_CAB_COORDRESP_LABELS = ["Tél", "Tél2", "Email"];
+let plCabinetsChargement = false;
+
+function plNormNom(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function plGetCoord(text, label) {
+  for (const line of String(text || "").split("\n")) {
+    const i = line.indexOf(":");
+    if (i !== -1 && line.slice(0, i).trim() === label) return line.slice(i + 1).trim();
+  }
+  return "";
+}
+function plBuildCoord(labels, values) {
+  return labels.map((l) => `${l} : ${values[l] || ""}`).join("\n");
+}
+
+function trouverCabinetBase(nom) {
+  const n = plNormNom(nom);
+  if (!n || !plCabinetsCache) return null;
+  return plCabinetsCache.find((c) => plNormNom(c["Raison Sociale"]) === n || plNormNom(c["Arabe"]) === n) || null;
+}
+
+function iconeCabinetPlan(nom, index) {
+  if (!celluleRemplie(nom) || /^[-–—\s]+$/.test(String(nom))) {
+    // Action sans cabinet : icône éditer pour saisir le cabinet (ajouté au plan et à la base).
+    return `<button type="button" class="row_action pl_cab_icone is_absent" data-cabinet-fiche="" data-cabinet-action="${index}" title="Aucun cabinet : ajouter le cabinet (plan et base)"><i class="bi bi-pencil-square"></i></button>`;
+  }
+  if (!plCabinetsCache) return "";
+  const existe = !!trouverCabinetBase(nom);
+  return `<button type="button" class="row_action pl_cab_icone ${existe ? "" : "is_absent"}" data-cabinet-fiche="${esc(nom).replace(/"/g, "&quot;")}" title="${existe ? "Voir la fiche du cabinet" : "Cabinet absent de la base : à mettre à jour"}"><i class="bi ${existe ? "bi-eye" : "bi-pencil-square"}"></i></button>`;
+}
+
+// Charge la base des cabinets une fois (plan DTC), puis réaffiche Réalisation avec les icônes.
+async function chargerCabinetsPlanDTC() {
+  if (plCabinetsCache !== null || plCabinetsChargement) return;
+  plCabinetsChargement = true;
+  try {
+    plCabinetsCache = await apiCall("listCabinets", {});
+    renderRealisationTable();
+  } catch (err) {
+    console.error("Chargement des cabinets :", err);
+  } finally {
+    plCabinetsChargement = false;
+  }
+}
+
+// Index de l'action sans cabinet en cours de complétion (null = simple voir/màj de la fiche).
+let plFicheActionIndex = null;
+
+function ouvrirFicheCabinet(nom) {
+  const cab = trouverCabinetBase(nom);
+  const form = document.getElementById("pl_cab_form");
+  form.reset();
+  form._row.value = cab ? cab._row : "";
+  if (cab) {
+    ["Agrément", "Raison Sociale", "Arabe", "Matricule", "Responsable"].forEach((k) => { form.elements[k].value = cab[k] || ""; });
+  } else if (!nom) {
+    // action sans cabinet : formulaire vide
+  } else if (/[\u0600-\u06FF]/.test(nom)) {
+    form.elements["Arabe"].value = nom;            // nom arabe : colonne Arabe, Raison Sociale à saisir
+  } else {
+    form.elements["Raison Sociale"].value = nom;
+  }
+  const coord = (cab && cab["Coordonnées"]) || "";
+  setVal("pl_cab_coord_tel", plGetCoord(coord, "Tél"));
+  setVal("pl_cab_coord_tel2", plGetCoord(coord, "Tél2"));
+  setVal("pl_cab_coord_email", plGetCoord(coord, "Email"));
+  setVal("pl_cab_coord_fax", plGetCoord(coord, "Fax"));
+  setVal("pl_cab_coord_adresse", plGetCoord(coord, "Adresse"));
+  const resp = (cab && cab["Coordonnées RESP"]) || "";
+  setVal("pl_cab_coordresp_tel", plGetCoord(resp, "Tél"));
+  setVal("pl_cab_coordresp_tel2", plGetCoord(resp, "Tél2"));
+  setVal("pl_cab_coordresp_email", plGetCoord(resp, "Email"));
+  openFormModal("pl_modal_cabinet_fiche");
+}
+
+async function enregistrerFicheCabinet(e) {
+  e.preventDefault();
+  const form = e.target;
+  const record = {};
+  new FormData(form).forEach((v, k) => { if (k !== "_row") record[k] = v; });
+  record["Coordonnées"] = plBuildCoord(PL_CAB_COORD_LABELS, {
+    "Tél": val("pl_cab_coord_tel").trim(), "Tél2": val("pl_cab_coord_tel2").trim(), "Email": val("pl_cab_coord_email").trim(),
+    "Fax": val("pl_cab_coord_fax").trim(), "Adresse": val("pl_cab_coord_adresse").trim()
+  });
+  record["Coordonnées RESP"] = plBuildCoord(PL_CAB_COORDRESP_LABELS, {
+    "Tél": val("pl_cab_coordresp_tel").trim(), "Tél2": val("pl_cab_coordresp_tel2").trim(), "Email": val("pl_cab_coordresp_email").trim()
+  });
+  const rowId = form._row.value;
+  try {
+    if (rowId) await apiCall("updateCabinet", { _row: rowId, record });
+    else await apiCall("createCabinet", { record });
+    plCabinetsCache = await apiCall("listCabinets", {});
+    closeModal("pl_modal_cabinet_fiche");
+    const action = plFicheActionIndex !== null ? planWorking?.actions?.[plFicheActionIndex] : null;
+    plFicheActionIndex = null;
+    if (action) {
+      action.cabinet = (record["Raison Sociale"] || record["Arabe"] || "").trim();
+      action.cabinetAgrement = (record["Agrément"] || "").trim();
+      action.cabinetMatricule = (record["Matricule"] || "").trim();
+      rafraichirTables();
+      marquerDonneesNonSauvegardees();
+    }
+    renderRealisationTable();
+  } catch (err) {
+    alert(`Erreur lors de l'enregistrement : ${err.message}`);
+  }
+}
+document.getElementById("pl_cab_form")?.addEventListener("submit", enregistrerFicheCabinet);
+
 /* ---------------- Modale "Choisir un cabinet" ---------------- */
 /* Source : Sheet "Base", onglet "cabinets" (même base que le module
    Partenaires de part.html, action backend "listCabinets"). */
@@ -1632,11 +2081,11 @@ let cabinetChoisi = null; // { raisonSociale, agrement, matricule } en attente d
 
 async function ouvrirModalCabinetChoix() {
   setVal("pl_cabinet_choix_search", "");
-  document.getElementById("pl_modal_cabinet_choix").classList.add("is_visible");
+  openFormModal("pl_modal_cabinet_choix");
 
   const tbody = document.getElementById("pl_cabinet_choix_body");
   if (!plCabinetsCache) {
-    tbody.innerHTML = `<tr class="table_state_row"><td colspan="3"><span class="loading_state">Chargement...</span></td></tr>`;
+    tbody.innerHTML = `${Spinner.tableRow(3)}`;
     try {
       plCabinetsCache = await apiCall("listCabinets", {});
     } catch (err) {
@@ -1715,7 +2164,7 @@ function ouvrirModalCabinetPropager() {
 
   document.querySelector('input[name="pl_cabinet_propager_mode"][value="courante"]').checked = true;
   majAffichagePropagerListe();
-  document.getElementById("pl_modal_cabinet_propager").classList.add("is_visible");
+  openFormModal("pl_modal_cabinet_propager");
 }
 
 function majAffichagePropagerListe() {
@@ -1774,7 +2223,7 @@ function ouvrirModalFacturation(index) {
   setVal("pl_fact_montant", a.mntCalcule);
   setVal("pl_fact_date_transfert", a.dateTransfert);
   setVal("pl_fact_observations", a.observations);
-  document.getElementById("pl_modal_facturation").classList.add("is_visible");
+  openFormModal("pl_modal_facturation");
 }
 
 function validerFacturation() {
@@ -1801,7 +2250,7 @@ function supprimerAction(index) {
   marquerDonneesNonSauvegardees();
 }
 
-/* ---------------- Alerte "Données à sauvegarder !" (même principe que fi.html) ---------------- */
+/* ---------------- Alerte "Données à enregistrer !" (même principe que fi.html) ---------------- */
 
 function marquerDonneesNonSauvegardees() {
   const lbl = document.getElementById("navbar_alert_save");
@@ -1822,7 +2271,7 @@ window.addEventListener("beforeunload", (e) => {
 /* ---------------- Enregistrement ---------------- */
 
 async function enregistrerPlan() {
-  if (!planWorking || !planWorking.calculId) {
+  if (!planWorking || (PLAN_TYPE === "dti" && !planWorking.calculId)) {
     alert("Aucun plan à enregistrer.");
     return;
   }
@@ -1830,9 +2279,36 @@ async function enregistrerPlan() {
   const btn = document.getElementById("pl_btn_enregistrer");
   setBtnSaving(btn, true);
   try {
-    const { id } = await apiCall("exportPlanToDrive", { plan: planWorking });
+    majCompteurs();
+    let id;
+    if (PLAN_TYPE === "dtc") {
+      const plan = { ...planWorking, id: planFileId };
+      delete plan.entreprise; delete plan.anneeDti; delete plan.themes;
+      const res = await apiCall("enregistrerPlanDTC", { plan });
+      id = res.id;
+      // Réf, S-mode, durées et montants sont recalculés côté serveur (résultat de la consultation) : on les reprend.
+      planWorking.refPlan = res.refPlan || "";
+      planWorking.montant = res.montant;
+      planWorking.actions = Array.isArray(res.actions) ? res.actions : planWorking.actions;
+      afficherPlan();
+    } else {
+      // Relire le nom commercial dans la base (cache vidé) et l'appliquer au plan + infos.
+      plEsesCache = null;
+      const nomActuel = await nomEseActuel(planWorking.matricule, planWorking.entreprise);
+      if (nomActuel && nomActuel !== planWorking.entreprise) {
+        planWorking.entreprise = nomActuel;
+      }
+      afficherPlan();
+      const res = await apiCall("exportPlanToDrive", { plan: planWorking, fileId: planFileId });
+      id = res.id;
+      // Le serveur applique aussi le nom commercial (nom du fichier) : on s'aligne sur lui.
+      if (res.entreprise && res.entreprise !== planWorking.entreprise) {
+        planWorking.entreprise = res.entreprise;
+        afficherPlan();
+      }
+    }
     planFileId = id;
-    history.replaceState(null, "", `plan.html?id=${id}`);
+    history.replaceState(null, "", urlPlan(id));
     marquerDonneesSauvegardees();
     alert("Plan enregistré.");
   } catch (err) {
@@ -1842,56 +2318,12 @@ async function enregistrerPlan() {
   }
 }
 
-/* ---------------- Impression ----------------
-   La modale "Imprimer" ne reconstruit plus les documents dans le
-   navigateur : elle liste les fichiers déjà déposés sur le Drive pour ce
-   plan (lettre d'approbation envoyée depuis le .docm via uploadLettrePdf,
-   et tout futur document déposé au même endroit — voir listFichiersPlan
-   côté Code.gs). Un clic ouvre le fichier dans un nouvel onglet, prêt à
-   imprimer depuis le lecteur PDF du navigateur. */
-
-async function chargerFichiersImprimer() {
-  const conteneur = document.getElementById("pl_print_choix");
-  conteneur.innerHTML = `<div class="pl_print_aucun">Chargement...</div>`;
-
-  if (!planWorking) {
-    conteneur.innerHTML = `<div class="pl_print_aucun">Aucun plan chargé.</div>`;
-    return;
-  }
-
-  try {
-    const fichiers = await apiCall("listFichiersPlan", {
-      anneeDti: planWorking.anneeDti,
-      entreprise: planWorking.entreprise
-    });
-
-    if (!fichiers || fichiers.length === 0) {
-      conteneur.innerHTML = `<div class="pl_print_aucun">Aucun document déposé sur le Drive pour ce plan pour l'instant.</div>`;
-      return;
-    }
-
-    conteneur.innerHTML = "";
-    fichiers.forEach((f) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn_info";
-      btn.innerHTML = `<i class="bi bi-file-earmark-text"></i> ${esc(f.name)}`;
-      btn.addEventListener("click", () => {
-        closeModal("pl_modal_imprimer");
-        window.open(f.url, "_blank");
-      });
-      conteneur.appendChild(btn);
-    });
-  } catch (err) {
-    conteneur.innerHTML = `<div class="pl_print_aucun">Erreur lors du chargement : ${esc(err.message)}</div>`;
-  }
-}
-
 function esc(v) {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// setBtnSaving() : voir js/ui_common.js (partagé par toutes les pages).
+// setBtnSaving() : voir js/spinner.js (partagé par toutes les pages).
   </script>
+  <script src="js/navbar_mobile.js"></script>
 </body>
 </html>
