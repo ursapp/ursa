@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Accueil - URSAPP</title>
+  <link rel="icon" type="image/png" href="ursapp.png" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
   <link rel="stylesheet" href="css/smig.css" />
@@ -18,22 +19,24 @@
 
     :root {
       /* Couleurs de fond */
-      --color_paper: #eef1ee;
+      --color_paper: #ebfcff;
       --color_paper_raised: #ffffff;
-      --color_ink: #16262a;
-      --color_ink_soft: #22383e;
-      --color_ink_softer: #2f4a51;
+      --color_ink: #0f214d;
+      --color_ink_soft: #1b3470;
+      --color_ink_softer: #2b4c8c;
 
       /* Accents */
-      --color_seal: #b08d57;
-      --color_seal_light: #d4b483;
-      --color_teal: #3c6e68;
-      --color_teal_light: #5c9089;
+      --color_seal: #f37640;
+      --color_seal_text: #c4511c;
+      --color_seal_light: #f79b72;
+      --color_teal: #0e7490;
+      --color_teal_light: #187a93;
 
       /* États */
-      --color_success: #3c6e68;
-      --color_warning: #b08d57;
-      --color_danger: #a1473f;
+      --color_success: var(--color_teal);
+      --color_warning: #8f5f00;
+      --color_danger: #b3261e;
+      --color_danger_light: #d2554b;
       /* Paliers d'alerte "délai de clôture bilan" (index.html) : du plus
          léger (attention, teinte "danger" éclaircie) au plus grave
          (expired, quasi noir). */
@@ -51,14 +54,14 @@
       --color_state_green: color-mix(in srgb, var(--color_teal) 30%, var(--color_paper_raised));
 
       /* Texte */
-      --text_primary: #16262a;
-      --text_secondary: #55686c;
-      --text_inverse: #eef1ee;
-      --text_inverse_soft: #a9bdbc;
+      --text_primary: #0f214d;
+      --text_secondary: #4a5d85;
+      --text_inverse: #ebfcff;
+      --text_inverse_soft: #aaf1ff;
 
       /* Bordures */
-      --border_soft: #dbe1dc;
-      --border_ink: #33474c;
+      --border_soft: #d3e3f0;
+      --border_ink: #2b4577;
 
       /* Typographie */
       --font_display: "Source Serif Pro", "Georgia", serif;
@@ -85,7 +88,7 @@
       /* Rayon / ombre */
       --radius_sm: 4px;
       --radius_md: 8px;
-      --shadow_card: 0 1px 3px rgba(22, 38, 42, 0.08), 0 1px 2px rgba(22, 38, 42, 0.06);
+      --shadow_card: 0 1px 3px rgba(15, 33, 77, 0.08), 0 1px 2px rgba(15, 33, 77, 0.06);
 
       /* Layout */
       --navbar_height: 64px;
@@ -143,7 +146,7 @@
       font-size: var(--fs_xs);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--color_seal);
+      color: var(--color_seal_text);
     }
     .page_title {
       font-family: var(--font_display);
@@ -189,7 +192,7 @@
     .index_card[hidden] { display: none !important; }
     .index_card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(22, 38, 42, 0.12);
+      box-shadow: 0 6px 20px rgba(15, 33, 77, 0.12);
     }
     .index_card .index_card_top {
       display: flex;
@@ -233,7 +236,7 @@
       align-items: center;
       gap: var(--space_2);
     }
-    .index_card .index_card_sections li a:hover { color: var(--color_seal); text-decoration: underline; }
+    .index_card .index_card_sections li a:hover { color: var(--color_seal_text); text-decoration: underline; }
     .index_card .index_card_sections li a::before {
       content: "";
       width: 4px;
@@ -272,6 +275,14 @@
 
     /* ---------- Bandeau d'alerte du header, au centre, affiché au survol
        de la carte concernée (fondu). ---------- */
+    .navbar_logo {
+      height: 40px;
+      width: auto;
+      flex: 0 0 auto;
+      margin-inline-end: var(--space_3, 12px);
+      object-fit: contain;
+    }
+
     .navbar_alert {
       position: absolute;
       left: 50%;
@@ -412,7 +423,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(22, 38, 42, 0.88);
+      background: rgba(15, 33, 77, 0.88);
       z-index: 500;
       align-items: center;
       justify-content: center;
@@ -587,7 +598,7 @@
     .index_shortcut_btn i { font-size: 1.1rem; color: var(--color_teal); }
     .index_shortcut_btn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(22, 38, 42, 0.12);
+      box-shadow: 0 6px 20px rgba(15, 33, 77, 0.12);
     }
     .index_shortcut_btn[hidden] { display: none !important; }
     /* Bouton "Suivi" coloré selon la prochaine date de contrôle :
@@ -615,7 +626,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(22, 38, 42, 0.55);
+      background: rgba(15, 33, 77, 0.55);
       z-index: 200;
       align-items: center;
       justify-content: center;
@@ -665,11 +676,17 @@
     .idx_gantt_bar { align-self: center; height: 22px; margin: 0 1px; background: var(--color_teal); border-radius: var(--radius_sm); opacity: .9; }
     .idx_gantt_controle { align-self: center; justify-self: center; z-index: 1; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--idx_controle); font-size: 1.05rem; line-height: 1; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); cursor: grab; touch-action: none; user-select: none; }
     .idx_gantt_controle.is_drag { cursor: grabbing; z-index: 5; transform-origin: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
-    .idx_suivi_legende { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space_1) var(--space_4); padding: var(--space_2) var(--space_4); border-top: 1px solid var(--border_soft); font-size: var(--fs_xs); color: var(--text_secondary); }
+    .idx_suivi_legende { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space_1) var(--space_4); padding: var(--space_2) var(--space_4); border-top: 1px solid var(--border_soft); font-size: var(--fs_xs); color: var(--text_secondary); }
     .idx_suivi_legende i { color: var(--idx_controle, #d97706); margin-right: var(--space_1); }
     .idx_gantt_bar.is_libre { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: copy; transition: opacity .5s; }
     .idx_gantt_bar.is_libre.is_appui { opacity: .55; }
     .idx_gantt_today { background: rgba(200, 60, 60, 0.07); }
+    /* Survol d'une barre de formation : la colonne du jour pointé est teintée sur toute la hauteur
+       et son en-tête (jour) est mis en évidence, pour lire la date en haut. */
+    .idx_gantt { position: relative; }
+    .idx_gantt_hovercol { position: absolute; top: 0; bottom: 0; width: 26px; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--color_info, #0b5fb0) 20%, transparent); }
+    .idx_gantt_hovercol[hidden] { display: none; }
+    .idx_gantt_head.is_day.is_hover { background: color-mix(in srgb, var(--color_info, #0b5fb0) 38%, var(--color_paper_raised)); color: var(--color_info, #0b5fb0); font-weight: 800; }
     .idx_suivi_vide { padding: var(--space_4); color: var(--text_secondary); }
 
     /* ---------- Modale Calculette de stage (recopiée depuis fi.html, mode autonome) ---------- */
@@ -785,12 +802,13 @@
       align-items: center;
       gap: var(--space_2);
     }
-    .btn_ghost:hover { border-color: var(--color_seal); color: var(--color_seal); }
+    .btn_ghost:hover { border-color: var(--color_seal); color: var(--color_seal_text); }
   </style>
 </head>
 <body>
 
   <header class="navbar" data-tone="dark">
+    <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">Accueil</span>
       <h1 class="page_title">CNFCPP - UR Siliana</h1>
@@ -839,7 +857,6 @@
         <ul class="index_card_sections">
           <li><a href="dti.html#formation_initiale">Formation initiale</a></li>
           <li><a href="dti.html#plans">Plans</a></li>
-          <li><a href="dti.html#commission">Commission</a></li>
         </ul>
       </article>
 
@@ -850,9 +867,20 @@
         </div>
         <h3>Droits de tirage collectifs</h3>
         <ul class="index_card_sections">
-          <li><a href="dtc.html#commissions">Commissions</a></li>
           <li><a href="dtc.html#consultations">Consultations</a></li>
           <li><a href="dtc.html#plans">Plans</a></li>
+        </ul>
+      </article>
+
+      <article class="index_card" data-href="comm.html" data-page="comm">
+        <div class="index_card_top">
+          <i class="bi bi-people"></i>
+          <span class="index_card_code">COMM</span>
+        </div>
+        <h3>Commissions</h3>
+        <ul class="index_card_sections">
+          <li><a href="comm.html#examen">Approbation des plans</a></li>
+          <li><a href="comm.html#priorites">Programmes prioritaires</a></li>
         </ul>
       </article>
 
@@ -975,7 +1003,7 @@
       </div>
       <div class="fi_modal_body" id="idx_suivi_corps"></div>
       <div class="idx_suivi_legende">
-        <span><i class="bi bi-clipboard-check-fill"></i> Glisser l'icône : changer la date du contrôle</span>
+        <span id="idx_suivi_legende_glisser"><i class="bi bi-clipboard-check-fill"></i> Glisser l'icône : changer la date du contrôle</span>
         <span><i class="bi bi-hand-index-thumb"></i> Appui prolongé sur une barre : créer le contrôle</span>
       </div>
     </div>
@@ -1278,7 +1306,46 @@
       }
       brancherGlisserControle(corps);
       brancherAppuiLongControle(corps);
+      brancherSurvolJours(corps);
+      // L'aide "Glisser l'icône" n'a de sens que s'il y a au moins une icône de contrôle.
+      const aideGlisser = document.getElementById("idx_suivi_legende_glisser");
+      if (aideGlisser) aideGlisser.hidden = !corps.querySelector(".idx_gantt_controle");
       colorerBoutonSuivi();
+    }
+
+    // Survol (souris) d'une barre de formation : teinte la colonne du jour pointé et son
+    // en-tête dans la ligne des jours. Jour = 1er jour de la barre + colonnes de 26 px.
+    function brancherSurvolJours(corps) {
+      const LARGEUR_JOUR = 26;
+      const LARGEUR_LABEL = 230; // doit correspondre à grid-template-columns de construireGantt
+      const grille = corps.querySelector(".idx_gantt");
+      if (!grille) return;
+      const min = Number(grille.dataset.min);
+      const colonne = document.createElement("div");
+      colonne.className = "idx_gantt_hovercol";
+      colonne.hidden = true;
+      grille.appendChild(colonne);
+      let enTete = null;
+      const effacer = () => {
+        colonne.hidden = true;
+        if (enTete) { enTete.classList.remove("is_hover"); enTete = null; }
+      };
+      grille.querySelectorAll(".idx_gantt_bar").forEach((barre) => {
+        barre.addEventListener("mousemove", (ev) => {
+          const s1 = Number(barre.dataset.s1), s2 = Number(barre.dataset.s2);
+          // La barre est décalée de 1 px (marge) par rapport au début de sa 1re colonne.
+          const jour = Math.min(s2, Math.max(s1, s1 + Math.floor((ev.clientX - barre.getBoundingClientRect().left + 1) / LARGEUR_JOUR)));
+          colonne.style.left = (LARGEUR_LABEL + (jour - min) * LARGEUR_JOUR) + "px";
+          colonne.hidden = false;
+          const cible = grille.querySelector(`.idx_gantt_head.is_day[data-jour="${jour}"]`);
+          if (cible !== enTete) {
+            if (enTete) enTete.classList.remove("is_hover");
+            enTete = cible;
+            if (enTete) enTete.classList.add("is_hover");
+          }
+        });
+        barre.addEventListener("mouseleave", effacer);
+      });
     }
 
     // Appui prolongé (≈ 0,5 s) sur la barre d'une action sans contrôle : l'icône de
@@ -1292,7 +1359,7 @@
         barre.addEventListener("pointerdown", (e) => {
           if (e.button !== undefined && e.button !== 0) return;
           const x0 = e.clientX, y0 = e.clientY;
-          const d1 = Number(barre.dataset.d1), d2 = Number(barre.dataset.d2);
+          const d1 = Number(barre.dataset.s1), d2 = Number(barre.dataset.s2);
           let minuteur = null;
 
           const annuler = () => {
@@ -1340,7 +1407,9 @@
 
           const deplacer = (ev) => {
             const delta = Math.round((ev.clientX - origine) / LARGEUR_JOUR);
-            cible = Math.min(d2, Math.max(d1, depart + delta));
+            const brut = Math.min(d2, Math.max(d1, depart + delta));
+            const permis = (ic.dataset.jours || "").split(",").map(Number).filter((n) => !isNaN(n));
+            cible = permis.length ? permis.reduce((p, j) => (Math.abs(j - brut) < Math.abs(p - brut) ? j : p), permis[0]) : brut;
             ic.style.transform = `translateX(${(cible - depart) * LARGEUR_JOUR}px)`;
           };
           const terminer = (ev) => {
@@ -1394,11 +1463,35 @@
       return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null;
     }
 
+    // Jours réellement suivis, lus dans le préfixe de l'horaire (même format que plan.html) :
+    // "Les 07, 08 et 12/12/2026 : 8h-14h" -> [jour07, jour08, jour12] (jours UTC).
+    // Renvoie null si l'horaire n'a pas ce préfixe ou si les jours sortent de la période.
+    function joursRetenusSuivi(horaire, d1, d2) {
+      const RE = "\\d{2}(?:\\/\\d{2})?(?:\\/\\d{4})?";
+      const m = String(horaire || "").match(new RegExp(`^Les ${RE}(?:(?:, | et )${RE})* : `));
+      if (!m) return null;
+      let mois = "", annee = "";
+      const isos = m[0].slice(4, -3).split(/, | et /).reverse().map((t) => {
+        const [j, mm, aa] = t.split("/");
+        mois = mm || mois; annee = aa || annee;
+        return `${annee}-${mois}-${j}`;
+      }).reverse();
+      const jours = isos.map(jourUtcSuivi);
+      if (jours.some((j) => j === null || j < d1 || j > d2)) return null;
+      return [...new Set(jours)].sort((a, b) => a - b);
+    }
+
     function construireGantt(actions) {
       const lignes = actions
         .map((a) => ({ ...a, d1: jourUtcSuivi(a.dateDebut), d2: jourUtcSuivi(a.dateFin), dc: jourUtcSuivi(a.dateControle) }))
         .filter((a) => a.d1 !== null)
         .map((a) => ({ ...a, d2: a.d2 === null || a.d2 < a.d1 ? a.d1 : a.d2 }))
+        .map((a) => {
+          // Jours de formation : ceux de l'horaire s'il les précise, sinon toute la période.
+          let jours = joursRetenusSuivi(a.horaire, a.d1, a.d2);
+          if (!jours) { jours = []; for (let d = a.d1; d <= a.d2; d++) jours.push(d); }
+          return { ...a, jours };
+        })
         .sort((x, y) => x.d1 - y.d1 || x.d2 - y.d2);
       if (!lignes.length) return `<p class="idx_suivi_vide">Aucune action en attente de suivi.</p>`;
 
@@ -1417,7 +1510,7 @@
       // Jours couverts par au moins une formation / jours de contrôle (colonnes colorées)
       const joursFormation = new Set(), joursControle = new Set();
       lignes.forEach((a) => {
-        for (let d = a.d1; d <= a.d2; d++) joursFormation.add(d);
+        a.jours.forEach((d) => joursFormation.add(d));
         if (a.dc !== null) joursControle.add(a.dc);
       });
 
@@ -1438,15 +1531,15 @@
         const d = new Date((min + i) * 86400000);
         const jour = min + i;
         const classes = `${jour === auj ? " is_today" : ""}${joursFormation.has(jour) ? " is_formation" : ""}${joursControle.has(jour) ? " is_controle" : ""}`;
-        html += `<div class="idx_gantt_head is_day${classes}" style="grid-column:${i + 2};grid-row:2;"><span class="idx_gantt_wd">${JOURS[d.getUTCDay()]}</span>${d.getUTCDate()}</div>`;
+        html += `<div class="idx_gantt_head is_day${classes}" data-jour="${jour}" style="grid-column:${i + 2};grid-row:2;"><span class="idx_gantt_wd">${JOURS[d.getUTCDay()]}</span>${d.getUTCDate()}</div>`;
       }
 
       lignes.forEach((a, r) => {
         const row = r + 3;
         const lieu = lieuCourtSuivi(a.lieu);
-        const info = [a.ref, lieu].filter(Boolean).join(" · ");
-        const infoBulle = [a.theme, `${a.dateDebut} → ${a.dateFin}`, a.horaire, a.lieu, a.cabinet, a.dc !== null ? `Contrôle : ${a.dateControle}${a.chargeControle ? " (" + a.chargeControle + ")" : ""}` : ""].filter(Boolean).join("\n");
-        html += `<div class="idx_gantt_label" style="grid-column:1;grid-row:${row};" title="${escSuivi(infoBulle)}"><b>${escSuivi(a.entreprise)}</b><span>${escSuivi(info)}</span><span>${escSuivi(a.horaire)}</span></div>`;
+        const info = [a.ref, lieu].filter(Boolean).join(" ");
+        const infoBulle = [a.entreprise, a.theme, `${a.dateDebut} → ${a.dateFin}`, a.horaire, a.lieu, a.cabinet, a.dc !== null ? `Contrôle : ${a.dateControle}${a.chargeControle ? " (" + a.chargeControle + ")" : ""}` : ""].filter(Boolean).join("\n");
+        html += `<div class="idx_gantt_label" style="grid-column:1;grid-row:${row};" title="${escSuivi(infoBulle)}"><b>${escSuivi(a.nomCommercial || a.entreprise)}</b><span>${escSuivi(info)}</span></div>`;
         joursControle.forEach((jc) => {
           if (jc >= min && jc <= max) html += `<div class="idx_gantt_colctrl" style="grid-column:${jc - min + 2};grid-row:${row};"></div>`;
         });
@@ -1455,8 +1548,16 @@
         const libre = a.dc === null;
         const dataLibre = libre ? ` data-libre="1" data-plan="${escSuivi(a.planId)}" data-ref="${escSuivi(a.ref)}" data-d1="${a.d1}" data-d2="${a.d2}"` : "";
         const titreBarre = libre ? infoBulle + "\nAppui prolongé : placer le contrôle à cette date" : infoBulle;
-        html += `<div class="idx_gantt_bar${libre ? " is_libre" : ""}"${dataLibre} style="grid-column:${a.d1 - min + 2} / ${a.d2 - min + 3};grid-row:${row};" title="${escSuivi(titreBarre)}"></div>`;
-        if (a.dc !== null && a.dc >= min && a.dc <= max) html += `<div class="idx_gantt_controle" data-plan="${escSuivi(a.planId)}" data-ref="${escSuivi(a.ref)}" data-d1="${a.d1}" data-d2="${a.d2}" data-dc="${a.dc}" style="grid-column:${a.dc - min + 2};grid-row:${row};" title="${escSuivi("Contrôle : " + a.dateControle + (a.chargeControle ? " (" + a.chargeControle + ")" : "") + " — glisser pour changer la date")}"><i class="bi bi-clipboard-check-fill"></i></div>`;
+        // Une barre par série de jours consécutifs retenus (pas de trait sur les jours non suivis).
+        const segments = [];
+        a.jours.forEach((j) => {
+          const dernier = segments[segments.length - 1];
+          if (dernier && dernier[1] === j - 1) dernier[1] = j; else segments.push([j, j]);
+        });
+        segments.forEach(([s1, s2]) => {
+          html += `<div class="idx_gantt_bar${libre ? " is_libre" : ""}"${dataLibre} data-s1="${s1}" data-s2="${s2}" style="grid-column:${s1 - min + 2} / ${s2 - min + 3};grid-row:${row};" title="${escSuivi(titreBarre)}"></div>`;
+        });
+        if (a.dc !== null && a.dc >= min && a.dc <= max) html += `<div class="idx_gantt_controle" data-plan="${escSuivi(a.planId)}" data-ref="${escSuivi(a.ref)}" data-d1="${a.d1}" data-d2="${a.d2}" data-jours="${a.jours.join(",")}" data-dc="${a.dc}" style="grid-column:${a.dc - min + 2};grid-row:${row};" title="${escSuivi("Contrôle : " + a.dateControle + (a.chargeControle ? " (" + a.chargeControle + ")" : "") + " — glisser pour changer la date")}"><i class="bi bi-clipboard-check-fill"></i></div>`;
       });
       return html + `</div>`;
     }
@@ -1925,12 +2026,12 @@
        Même mécanique que le CI : palier le plus grave sur la carte, détail
        (un message par consultation) dans le bandeau au survol. Date de fin =
        prorogation si elle existe, sinon clôture. Consultations concernées :
-       annoncées (date d'annonce atteinte) et non clôturées depuis plus de
-       DTC_ALERTE_APRES_JOURS jours, quelle que soit l'issue (fructueuse ou non). */
+       annoncées (date d'annonce atteinte). Le rouge (expired) ne s'affiche que
+       le jour même de l'ouverture (clôture / fin de prorogation) : une fois la
+       date passée, plus d'alerte. */
     const DTC_ALERT_TIERS = { attention: 1, imminent: 2, expired: 3 };
     const DTC_SEUIL_ATTENTION = 7;      // jours restants <= 7
     const DTC_SEUIL_IMMINENT = 2;       // jours restants <= 2
-    const DTC_ALERTE_APRES_JOURS = 7;   // alerte rouge maintenue 7 jours après la clôture
     let DTC_ALERTES = [];
 
     function joursAvantDate(dateIso) {
@@ -1949,9 +2050,9 @@
       const jours = joursAvantDate(fin);
       if (jours === null) return null;
       let tier = null, texte;
-      if (jours <= 0 && jours >= -DTC_ALERTE_APRES_JOURS) {
+      if (jours === 0) {
         tier = "expired";
-        texte = jours === 0 ? "clôture aujourd'hui" : `clôturée depuis ${-jours} jour${jours === -1 ? "" : "s"}`;
+        texte = "clôture aujourd'hui";
       } else if (jours > 0 && jours <= DTC_SEUIL_IMMINENT) {
         tier = "imminent";
       } else if (jours > 0 && jours <= DTC_SEUIL_ATTENTION) {
@@ -2002,5 +2103,6 @@
     }
   </script>
 
+  <script src="js/navbar_mobile.js"></script>
 </body>
 </html>
