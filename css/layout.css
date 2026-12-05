@@ -28,7 +28,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(22, 38, 42, 0.45);
+  background: rgba(15, 33, 77, 0.45);
   z-index: 40;
 
   &.is_visible {
@@ -85,7 +85,7 @@
   font-size: var(--fs_xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color_seal);
+  color: var(--color_brand_orange_deep);
 }
 
 .page_title {
@@ -124,7 +124,7 @@
     margin: calc(-1 * var(--space_4)) calc(-1 * var(--space_4)) var(--space_3) calc(-1 * var(--space_4));
     padding: var(--space_2) var(--space_4);
     background: var(--header_bg_peach);
-    border-bottom: 1px solid #e8c49a;
+    border-bottom: 1px solid var(--header_border_peach);
     border-radius: var(--radius_md) var(--radius_md) 0 0;
     position: -webkit-sticky;
     position: sticky;
@@ -311,42 +311,42 @@
    Précédente / Suivante ............ btn_ghost   bi-chevron-left / -right */
 
 .btn_primary {
-  background: var(--color_ink);
-  color: var(--text_inverse);
-  &:hover { background: var(--color_ink_soft); }
+  background: var(--btn_primary_bg);
+  color: var(--btn_text_inverse);
+  &:hover { background: var(--btn_primary_bg_hover); }
 }
 
 .btn_seal {
   background: var(--color_seal);
-  color: var(--color_ink);
+  color: var(--btn_text_dark);
   &:hover { background: var(--color_seal_light); }
 }
 
 .btn_real {
   background: var(--color_real);
-  color: var(--color_ink);
+  color: var(--btn_text_dark);
   &:hover { background: var(--color_real_light); }
 }
 
 .btn_success {
   background: var(--color_success);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
   &:hover { background: var(--color_teal_light); }
 }
 
 .btn_info {
   background: var(--color_info);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
   &:hover { background: var(--color_info_light); }
 }
 
 .btn_danger {
   background: var(--color_danger);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
-  &:hover { background: #b95951; }
+  &:hover { background: var(--color_danger_light); }
 }
 
 /* .btn_notify = action de type "notifier / envoyer" (ex : "Notifier" et
@@ -354,7 +354,7 @@
    .navbar_btns pour rester repérable au coup d'œil. */
 .btn_notify {
   background: var(--color_notify);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
   &:hover { background: var(--color_notify_light); }
 }
@@ -364,26 +364,26 @@
    claire) pour ne pas se confondre avec l'action "Enregistrer". */
 .btn_teal {
   background: var(--color_teal_light);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
   &:hover { background: var(--color_teal); }
 }
 
 .btn_simul {
   background: var(--color_simul);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
 
   &:hover { background: var(--color_simul_light); }
 }
 
 .btn_ghost {
   background: transparent;
-  color: var(--text_primary);
-  border: 1px solid var(--border_soft);
+  color: var(--btn_ghost_text);
+  border: 1px solid var(--btn_ghost_border);
 
   &:hover {
     border-color: var(--color_seal);
-    color: var(--color_seal);
+    color: var(--color_seal_text);
   }
 }
 
@@ -404,6 +404,17 @@
   align-items: center;
   gap: var(--space_1);
 }
+
+/* Sur un <td>, display:flex sortait la cellule du modèle de tableau : son trait bas
+   (border-bottom) remontait au-dessus de celui du reste de la ligne. La cellule reste
+   une vraie cellule de tableau ; l'espacement vient des marges entre boutons. */
+td.row_actions {
+  display: table-cell;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+td.row_actions > .row_action + .row_action { margin-inline-start: var(--space_1); }
+td .row_action { vertical-align: middle; }
 
 .row_action {
   display: inline-flex;
@@ -430,7 +441,7 @@
 }
 .row_action_delete:hover { color: var(--color_danger); }
 .row_action_reset:hover { color: var(--color_warning); }
-.row_action_view:hover { color: var(--color_seal); }
+.row_action_view:hover { color: var(--color_seal_text); }
 
 /* ---------- Colonnes "Actions" des tableaux : conteneur + gabarit communs ----------
    <td><div class="row_btns"> boutons... </div></td>
@@ -467,12 +478,12 @@
    gabarit (padding, hauteur, icône) : class="btn_ghost btn_retour". */
 .btn_retour {
   background: var(--color_danger);
-  color: var(--text_inverse);
+  color: var(--btn_text_inverse);
   border: none;
 
   &:hover {
-    background: #b95951;
-    color: var(--text_inverse);
+    background: var(--color_danger_light);
+    color: var(--btn_text_inverse);
   }
 }
 
@@ -617,7 +628,7 @@ span.empty_state { display: inline-flex; padding: 0; }
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(22, 38, 42, 0.55);
+  background: rgba(15, 33, 77, 0.55);
   z-index: 200;
   align-items: flex-start;
   justify-content: center;
@@ -742,6 +753,22 @@ span.empty_state { display: inline-flex; padding: 0; }
   .btn_ghost:has(i) i {
     font-size: var(--fs_md);
   }
+
+  /* Même rendu posé par js/navbar_mobile.js (.btn_icon_only) : fonctionne sans :has()
+     et sur le contenu rendu dynamiquement ; !important pour passer devant les
+     réglages de taille propres à une page. */
+  .btn_icon_only {
+    width: 34px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    font-size: 0 !important;
+    justify-content: center !important;
+  }
+  .btn_icon_only i,
+  .btn_icon_only svg {
+    font-size: var(--fs_md) !important;
+    margin: 0 !important;
+  }
 }
 
 /* ============================================================
@@ -809,7 +836,7 @@ span.empty_state { display: inline-flex; padding: 0; }
      min-height ne suffisait pas à compenser l'absence de bouton. */
   min-height: calc(34px + (var(--space_2) * 2));
   background: var(--header_bg_peach);
-  border-bottom: 1px solid #e8c49a;
+  border-bottom: 1px solid var(--header_border_peach);
 }
 
 .block_metiers_header h2,
@@ -854,4 +881,39 @@ span.empty_state { display: inline-flex; padding: 0; }
 
 @media (max-width: 1080px) {
   .app_content_metier { padding: var(--space_3); }
+}
+
+/* ---------- Stats d'en-tête de bloc : icône + pop-in sur mobile (js/navbar_mobile.js) ---------- */
+.block_metiers_header .block_stats_toggle,
+.block_stats_popover { display: none; }
+
+@media (max-width: 1080px) {
+  .block_metiers_header .block_metiers_status { display: none; }
+  .block_metiers_header .block_stats_toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text_secondary);
+    padding: 2px 4px;
+    font-size: var(--fs_sm);
+    margin-right: auto;
+    flex: 0 0 auto;
+  }
+  .block_metiers_header .block_stats_toggle.is_open { color: var(--color_teal); }
+  .block_metiers_header .block_stats_toggle[hidden] { display: none; }
+  .block_stats_popover:not([hidden]) {
+    display: block;
+    position: fixed;
+    z-index: 90;
+    max-width: 84vw;
+    background: var(--color_paper_raised);
+    border: 1px solid var(--border_soft);
+    border-radius: var(--radius_md);
+    box-shadow: var(--shadow_panel);
+    padding: var(--space_3) var(--space_4);
+  }
+  .block_stats_popover .block_metiers_status { display: block; flex: none; }
 }
