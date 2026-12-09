@@ -478,7 +478,7 @@
     /* --- Styles pour le tutorat --- */
     .tut_day_row {
       display: grid;
-      grid-template-columns: 80px 100px 1fr 1fr 1.5fr 36px;
+      grid-template-columns: 115px 100px 1fr 1fr 1.5fr 36px;
       gap: var(--space_2);
       align-items: center;
       margin-bottom: var(--space_2);
@@ -490,7 +490,7 @@
     .tut_seance2 {
       grid-column: 1 / -1;
       display: grid;
-      grid-template-columns: calc(180px + var(--space_2)) 1fr 1fr 1.5fr 36px;
+      grid-template-columns: calc(215px + var(--space_2)) 1fr 1fr 1.5fr 36px;
       gap: var(--space_2);
       align-items: center;
     }
@@ -510,6 +510,22 @@
       color: var(--text_secondary);
       text-align: center;
     }
+    /* Bouton « Sauter » (lundi) : saute une semaine calendaire (lundi -> dimanche) sans changer le numéro */
+    .tut_lundi_cell { display: flex; align-items: center; justify-content: flex-start; gap: 4px; }
+    .btn_skip_week {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 8px;
+      font-size: var(--fs_sm);
+      border-radius: var(--radius_md, 8px);
+      border: 1px solid var(--border_soft);
+      background: transparent;
+      color: var(--text_secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn_skip_week:hover { color: var(--text_primary); border-color: var(--text_secondary); }
+    .tut_skip_btn { border-radius: var(--radius_sm); padding: 0 5px; line-height: 1.4; gap: 3px; }
+    .reg_days_bar .btn_skip_week { padding: var(--space_2) var(--space_3); font-weight: 600; }
     .tut_day_row input,
     .tut_day_row select {
       font-family: inherit;
@@ -1443,6 +1459,9 @@
               <i class="bi bi-info-circle"></i> séance de 2 h par défaut — une soirée peut durer jusqu'à 3 h : 1 séance de 3 h, ou 2 séances (bouton +) dont le total ne dépasse pas 3 h
             </p>
             <p class="seq_time_hint">
+              <i class="bi bi-info-circle"></i> « Sauter » (à côté du lundi) saute une semaine du lundi au dimanche (vacances, etc.) : la date avance de 7 jours, le numéro de semaine ne change pas
+            </p>
+            <p class="seq_time_hint">
               <i class="bi bi-info-circle"></i> * le samedi est facultatif : laissez sa matière vide pour ne pas le planifier ; s'il est rempli, il s'affiche au tableau et dans la notification
             </p>
             <div id="tut_jours_container"></div>
@@ -1506,6 +1525,9 @@
               </button>
               <button type="button" class="reg_day_btn is_dimanche is_on" id="reg_day_btn_dimanche" aria-pressed="true" title="Afficher le dimanche">
                 <i class="bi bi-calendar-day"></i> Dimanche
+              </button>
+              <button type="button" class="btn_skip_week" id="reg_btn_sauter" title="Sauter une semaine (lundi → dimanche) : les dates avancent de 7 jours, le numéro de semaine reste le même">
+                <i class="bi bi-skip-forward"></i> Sauter
               </button>
             </div>
             <p class="seq_time_hint">
@@ -2498,6 +2520,15 @@
         openRegWeekForm(null);
       });
       document.getElementById("reg_week_form")?.addEventListener("submit", onSubmitRegWeekForm);
+      document.getElementById("reg_btn_sauter")?.addEventListener("click", () => {
+        const champ = document.getElementById("reg_week_date");
+        const base = champ.value ? new Date(champ.value + 'T12:00:00') : null;
+        if (!base || isNaN(base)) return;
+        base.setDate(base.getDate() + 7);
+        champ.value = formatDateForInput(base);
+        majDatesJoursReg();
+        majAvertissementDateReg();
+      });
       document.getElementById("reg_week_btn_supprimer")?.addEventListener("click", onSupprimerRegWeek);
       ['samedi', 'dimanche'].forEach(j => {
         document.getElementById(`reg_seq_add_${j}`)?.addEventListener("click", () => addSequenceRow(null, j));
@@ -9044,7 +9075,9 @@
         div.className = 'tut_day_row';
         const s2 = data.seance2 || null;
         div.innerHTML = `
-          <label${jour === 'samedi' ? ' title="Facultatif : laissez la matière vide pour ne pas planifier le samedi"' : ''}>${JOURS_LABELS[jour]}${jour === 'samedi' ? '*' : ''}</label>
+          ${jour === 'lundi'
+            ? `<span class="tut_lundi_cell"><label>${JOURS_LABELS[jour]}</label><button type="button" class="btn_skip_week tut_skip_btn" title="Sauter une semaine (lundi → dimanche) : la date avance de 7 jours, le numéro de semaine reste le même"><i class="bi bi-skip-forward"></i> Sauter</button></span>`
+            : `<label${jour === 'samedi' ? ' title="Facultatif : laissez la matière vide pour ne pas planifier le samedi"' : ''}>${JOURS_LABELS[jour]}${jour === 'samedi' ? '*' : ''}</label>`}
           <span class="tut_date">${dateStr}</span>
           <input type="text" class="tut_debut tut_time_input" placeholder="19:00" value="${defaultDebut}" maxlength="5" />
           <input type="text" class="tut_fin tut_time_input" placeholder="21:00" value="${defaultFin}" maxlength="5" />
@@ -9059,6 +9092,15 @@
           </div>
         `;
         container.appendChild(div);
+        // « Sauter » : décale la semaine de 7 jours (lundi -> dimanche), le numéro ne change pas.
+        div.querySelector('.tut_skip_btn')?.addEventListener('click', () => {
+          const champ = document.getElementById("tut_week_date");
+          const base = champ.value ? new Date(champ.value + 'T12:00:00') : null;
+          if (!base || isNaN(base)) return;
+          base.setDate(base.getDate() + 7);
+          champ.value = formatDateForInput(base);
+          mettreAJourJoursDepuisDate();
+        });
         const debutInput = div.querySelector('.tut_debut');
         const finInput = div.querySelector('.tut_fin');
         bindTutTimeBehavior(debutInput);
