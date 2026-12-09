@@ -1,0 +1,39 @@
+/* ============================================================
+   SCALES.CSS
+   Décor "écailles" aux couleurs du logo URSApp : coin bas droit
+   des pages à sidebar. Purement décoratif (pointer-events: none),
+   sous la navbar (30), la sidebar (50) et les modales (200).
+   ============================================================ */
+:root {
+  --sc_u: clamp(12px, 1.5vw, 22px);   /* pas vertical : change la taille des écailles */
+  --sc_w: calc(var(--sc_u) * 1.5);
+  --sc_h: calc(var(--sc_u) * 2.2);
+}
+.scales_corner {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+  width: calc(var(--sc_u) * 30);
+  height: calc(var(--sc_u) * 19);
+  /* Fondu progressif : opaque dans le coin, puis dégradé très doux vers le haut et la gauche */
+  -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 100%, #000 8%, rgba(0,0,0,.75) 28%, rgba(0,0,0,.45) 50%, rgba(0,0,0,.18) 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 100% 100% at 100% 100%, #000 8%, rgba(0,0,0,.75) 28%, rgba(0,0,0,.45) 50%, rgba(0,0,0,.18) 72%, transparent 100%);
+}
+.sc_r { display: flex; justify-content: flex-end; height: var(--sc_u); }
+.sc_r.o { margin-right: calc(var(--sc_w) / -2); }
+.sc_r i {
+  flex: 0 0 var(--sc_w);
+  height: var(--sc_h);
+  border-radius: calc(var(--sc_w) / 2) calc(var(--sc_w) / 2) 0 0;
+  background: color-mix(in srgb, color-mix(in srgb, var(--r), #fff var(--lt, 0%)), #12399e var(--dk, 0%));
+  box-shadow: 0 -1px 3px rgba(15, 33, 77, .38), 1px 0 2px rgba(15, 33, 77, .2), -1px 0 2px rgba(15, 33, 77, .2);
+}
+.sc_r i.l1 { --lt: 14%; } .sc_r i.l2 { --lt: 26%; } .sc_r i.l3 { --lt: 40%; }
+.sc_r i.d1 { --dk: 12%; } .sc_r i.d2 { --dk: 24%; }
+.sc_r i.o1 { background: #f7931e; }
+.sc_r i.o2 { background: linear-gradient(135deg, #f7931e, var(--color_seal, #f37640)); }
+@media (max-width: 560px) { .scales_corner { opacity: .6; } }
+@media print { .scales_corner { display: none; } }

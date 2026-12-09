@@ -1,0 +1,144 @@
+/* ============================================================
+   VARIABLES.CSS
+   Tokens partagés — palette CNFCPP
+   Marine / Bleu / Orange du logo (remplace l'ancienne palette
+   "registre administratif" Ink / Paper / Seal)
+   ============================================================ */
+
+:root {
+  /* ---------- Palette de marque (référence, ne pas utiliser pour les boutons) ---------- */
+  --color_brand_navy: #0f214d;
+  --color_brand_blue: #0b5fb0;
+  --color_brand_sky: #2ba3ec;
+  --color_brand_cyan: #aaf1ff;
+  --color_brand_mist: #ebfcff;
+  --color_brand_cream: #efedce;
+  /* Orange du logo CNFCPP */
+  --color_brand_orange: #f37640;
+  --color_brand_orange_light: #f79b72;
+  --color_brand_orange_soft: #fde6d8;
+  /* Variante foncée de l'orange : texte orange lisible sur fond clair (contraste >= 4.5) */
+  --color_brand_orange_deep: #c4511c;
+
+  /* Couleurs de fond */
+  --color_paper: #ebfcff;
+  --color_paper_raised: #ffffff;
+  --color_ink: #0f214d;
+  --color_ink_soft: #1b3470;
+  --color_ink_softer: #2b4c8c;
+
+  /* Bandeau "fiche métier" (boutons + infos) : fi.html (calcul), bilan.html, class.html...
+     (le nom "peach" est conservé pour les pages existantes : teinte = orange du logo) */
+  --header_bg_peach: var(--color_brand_orange_soft);
+  --header_border_peach: #f7c3a3;
+
+  /* Accents boutons métiers — harmonisés avec la palette CNFCPP
+     (seal = orange du logo ; chaque rôle garde une teinte distincte) */
+  --color_real: #3fa077;          /* texte foncé dessus (--btn_text_dark) */
+  --color_real_light: #6cc19c;
+  --color_seal: #f37640;          /* = orange du logo, texte foncé dessus */
+  --color_seal_light: #f79b72;
+  --color_seal_text: #c4511c;     /* orange lisible comme TEXTE sur fond clair */
+  --color_teal: #0e7490;
+  --color_teal_light: #187a93;
+  --color_info: #0b5fb0;          /* = bleu de marque */
+  --color_info_light: #3b8fd4;
+  --color_notify: #8f5f00;
+  --color_notify_light: #cc9420;
+  --color_simul: #5b4fa3;
+  --color_simul_light: #7d72bf;
+
+  /* États */
+  --color_success: var(--color_teal);
+  --color_warning: var(--color_notify);
+  --color_danger: #b3261e;
+  --color_danger_light: #d2554b;
+
+  /* Boutons génériques — alignés sur la marque */
+  --btn_primary_bg: #0f214d;
+  --btn_primary_bg_hover: #1b3470;
+  --btn_text_dark: #0f214d;
+  --btn_text_inverse: #ffffff;
+  --btn_ghost_text: #0f214d;
+  --btn_ghost_border: #b9cfe3;
+
+  /* Texte */
+  --text_primary: #0f214d;
+  --text_secondary: #4a5d85;
+  --text_inverse: #ebfcff;
+  --text_inverse_soft: #aaf1ff;
+
+  /* Bordures */
+  --border_soft: #d3e3f0;
+  --border_ink: #2b4577;
+
+  /* Typographie */
+  --font_display: "Source Serif Pro", "Georgia", serif;
+  --font_body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font_mono: "IBM Plex Mono", "Consolas", monospace;
+
+  /* Échelle */
+  --fs_xs: 0.75rem;
+  --fs_sm: 0.85rem;
+  --fs_base: 0.95rem;
+  --fs_md: 1.1rem;
+  --fs_lg: 1.4rem;
+  --fs_xl: 1.9rem;
+
+  /* Espacements */
+  --space_0: 2px;
+  --space_1: 4px;
+  --space_2: 8px;
+  --space_3: 12px;
+  --space_4: 16px;
+  --space_5: 24px;
+  --space_6: 32px;
+  --space_7: 48px;
+
+  /* Tableaux : padding de cellule unique (ligne ~36px avec bouton 28px) */
+  --row_py: var(--space_1);
+  --row_px: var(--space_2);
+
+  /* Rayon / ombre */
+  --radius_sm: 4px;
+  --radius_md: 8px;
+  --shadow_card: 0 1px 3px rgba(15, 33, 77, 0.10), 0 1px 2px rgba(15, 33, 77, 0.07);
+  --shadow_panel: 2px 0 12px rgba(15, 33, 77, 0.18);
+
+  /* Layout */
+  --sidebar_width: 272px;
+  --navbar_height: 64px;
+  --breakpoint_mobile: 1080px;
+
+  /* Transitions */
+  --ease_std: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--color_paper);
+  color: var(--text_primary);
+  font-family: var(--font_body);
+  font-size: var(--fs_base);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--color_brand_orange_light);
+  color: var(--color_brand_navy);
+}
