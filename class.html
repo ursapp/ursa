@@ -620,6 +620,10 @@
       color: var(--color_teal_light);
       font-size: 14px;
     }
+      .inscrits_actions_cell { white-space: nowrap; }
+    .inscrits_grip { cursor: grab; color: var(--text_secondary); padding: 0 4px; }
+    .inscrits_drag_over { outline: 2px dashed var(--color_teal_light); outline-offset: -2px; }
+    .inscrits_row_haut[disabled], .inscrits_row_bas[disabled] { opacity: .3; cursor: default; }
   </style>
   <script src="js/session.js"></script>
   <script src="js/permissions.js"></script>
@@ -627,6 +631,7 @@
 <body data-no-dirty>
 
   <header class="navbar navbar_metier">
+    <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">PP · Promotion professionnelle</span>
       <h1 class="page_title">Formation à distance</h1>
@@ -1637,6 +1642,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/ens_etablissement.js"></script>
   <script src="js/modal_forms.js"></script>
   <script src="js/sticky_metiers.js"></script>
   <script src="js/section_toggles.js"></script>
@@ -2645,13 +2651,7 @@
     // colonne "Etablissement" correspond au sigle OU au nom complet du
     // partenaire (comparaison insensible à la casse et aux espaces).
     function ensDeLEtablissement(rec) {
-      const val = String((rec && rec["Etablissement"]) || "").trim().toLowerCase();
-      if (!val) return false;
-      const cle = etablissementClasse();
-      const partner = partenairesCache.find(p => (p["Sigle"] || p["Etablissement"]) === cle);
-      const candidats = [cle, partner && partner["Sigle"], partner && partner["Etablissement"]]
-        .map(v => String(v || "").trim().toLowerCase()).filter(Boolean);
-      return candidats.includes(val);
+      return ensDeEtablissement(rec, etablissementClasse(), partenairesCache); // js/ens_etablissement.js
     }
 
     // Enseignants proposables : rôle voulu + établissement de la classe. Les noms
@@ -2767,7 +2767,7 @@
       const lu = lireEnseignantDepuisChamps("ens_new_", true);
       if (!lu) return null;
       const nomComplet = lu.nomComplet;
-      const record = { ...lu.record, "Etablissement": etablissementClasse() };
+      const record = { ...lu.record, ...champsEtablissementEns(etablissementClasse(), partenairesCache) };
       try {
         await apiCallDirect("createEnsForm", { record });
         await loadEnsFormOptions(nomComplet);
@@ -2938,7 +2938,7 @@
       const record = {
         ...lu.record,
         // Création : établissement de la classe ; édition : on conserve celui déjà enregistré.
-        "Etablissement": (ancienRec && ancienRec["Etablissement"]) || etablissementClasse()
+        ...champsEtablissementEns(etablissementClasse(), partenairesCache, ancienRec)
       };
       const submitBtn = document.querySelector("#enseignant_form button[type=submit]");
       if (submitBtn) { submitBtn.disabled = true; }
@@ -3196,6 +3196,18 @@
       btn.hidden = !p || p.i <= 1 || (CLASS_GUEST_MODE && estClasseFacturee());
     }
 
+    // Réordonner la liste : glisser la poignée, ou flèches haut/bas. L'ordre
+    // du tableau `etudiants` est celui enregistré dans le fichier, affiché dans
+    // la liste imprimée et utilisé par les feuilles de présence (l'étudiant n°1
+    // en tête ; attention, la répartition G1/G2 suit cet ordre).
+    function deplacerEtudiant(from, to) {
+      if (from === to || from < 0 || to < 0 || from >= etudiants.length || to >= etudiants.length) return;
+      const [et] = etudiants.splice(from, 1);
+      etudiants.splice(to, 0, et);
+      renderEtudiants();
+      setUnsavedChanges();
+    }
+
     function renderEtudiants() {
       const tbody = document.getElementById("inscrits_table_body");
       const emptyEl = document.getElementById("inscrits_empty");
@@ -3206,14 +3218,22 @@
         return;
       }
       emptyEl.hidden = true;
+      const dernier = etudiants.length - 1;
       tbody.innerHTML = etudiants.map((et, i) => `
-        <tr>
+        <tr data-index="${i}">
           <td>${escapeHtml(et.cin)}</td>
           <td>${escapeHtml(`${et.prenom || ''} ${et.nom || ''}`.trim())}</td>
           <td>${escapeHtml(et.telephone)}</td>
           <td>${escapeHtml(et.telephone2)}</td>
           <td>${escapeHtml(et.email)}</td>
-          <td>
+          <td class="inscrits_actions_cell">
+            <span class="inscrits_grip" title="Glisser pour réordonner"><i class="bi bi-grip-vertical"></i></span>
+            <button type="button" class="row_action inscrits_row_haut" data-index="${i}" title="Monter"${i === 0 ? " disabled" : ""}>
+              <i class="bi bi-arrow-up"></i>
+            </button>
+            <button type="button" class="row_action inscrits_row_bas" data-index="${i}" title="Descendre"${i === dernier ? " disabled" : ""}>
+              <i class="bi bi-arrow-down"></i>
+            </button>
             <button type="button" class="row_action row_action_edit inscrits_row_editer" data-index="${i}" title="Modifier">
               <i class="bi bi-pencil"></i>
             </button>
@@ -3221,6 +3241,40 @@
         </tr>`).join("");
       tbody.querySelectorAll(".inscrits_row_editer").forEach((btn) => {
         btn.addEventListener("click", () => openEtudiantForm(Number(btn.dataset.index)));
+      });
+      tbody.querySelectorAll(".inscrits_row_haut").forEach((btn) => {
+        btn.addEventListener("click", () => deplacerEtudiant(Number(btn.dataset.index), Number(btn.dataset.index) - 1));
+      });
+      tbody.querySelectorAll(".inscrits_row_bas").forEach((btn) => {
+        btn.addEventListener("click", () => deplacerEtudiant(Number(btn.dataset.index), Number(btn.dataset.index) + 1));
+      });
+      // Glisser-déposer : la ligne n'est déplaçable que prise par sa poignée
+      // (le reste de la ligne reste sélectionnable normalement).
+      let source = null;
+      tbody.querySelectorAll("tr").forEach((tr) => {
+        const idx = Number(tr.dataset.index);
+        tr.querySelector(".inscrits_grip").addEventListener("mousedown", () => { tr.draggable = true; });
+        tr.addEventListener("dragstart", (e) => {
+          source = idx;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
+        });
+        tr.addEventListener("dragend", () => {
+          tr.draggable = false;
+          tbody.querySelectorAll(".inscrits_drag_over").forEach((x) => x.classList.remove("inscrits_drag_over"));
+        });
+        tr.addEventListener("dragover", (e) => {
+          if (source === null) return;
+          e.preventDefault();
+          tr.classList.add("inscrits_drag_over");
+        });
+        tr.addEventListener("dragleave", () => tr.classList.remove("inscrits_drag_over"));
+        tr.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const from = source;
+          source = null;
+          if (from !== null) deplacerEtudiant(from, idx);
+        });
       });
     }
 
@@ -3377,7 +3431,7 @@
         "Prénom": prenom,
         "Nom": nom,
         "Rôle": "Coordinateur",
-        "Etablissement": etablissementClasse(),
+        ...champsEtablissementEns(etablissementClasse(), partenairesCache),
         "Coordonnées": coordonnees,
         "Banque": banque,
         "RIB": rib,
