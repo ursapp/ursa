@@ -525,6 +525,16 @@
     }
     .btn_skip_week:hover { color: var(--text_primary); border-color: var(--text_secondary); }
     .tut_skip_btn { border-radius: var(--radius_sm); padding: 0 5px; line-height: 1.4; gap: 3px; }
+    /* « Sauter » (tutorat) : icône seule, le libellé glisse depuis la gauche au survol */
+    .tut_skip_btn { gap: 0; overflow: hidden; }
+    .tut_skip_btn .tut_skip_label {
+      display: inline-block; max-width: 0; opacity: 0; transform: translateX(-8px);
+      overflow: hidden; white-space: nowrap;
+      transition: max-width .25s ease, opacity .2s ease, transform .25s ease, margin .25s ease;
+    }
+    .tut_skip_btn:hover .tut_skip_label,
+    .tut_skip_btn:focus-visible .tut_skip_label { max-width: 60px; opacity: 1; transform: translateX(0); margin-left: 4px; }
+    @media (prefers-reduced-motion: reduce) { .tut_skip_btn .tut_skip_label { transition: none; } }
     .reg_days_bar .btn_skip_week { padding: var(--space_2) var(--space_3); font-weight: 600; }
     .tut_day_row input,
     .tut_day_row select {
@@ -2715,16 +2725,23 @@
     }
 
     async function loadEnsFormOptions(valeurActuelle) {
-      const select = document.getElementById("matiere_enseignant");
-      try {
-        ensFormCache = await apiCallDirect("listEnsForm", {});
-        ensFormCharge = true;
-        majAlerteEnseignants();
-        rafraichirSelectEnseignants(valeurActuelle);
-      } catch (err) {
-        select.innerHTML = `<option value="">Erreur de chargement</option>`;
-      }
-    }
+  const select = document.getElementById("matiere_enseignant");
+  try {
+    ensFormCache = await apiCallDirect("listEnsForm", {});
+    ensFormCharge = true;
+  } catch (err) {
+    console.error("listEnsForm :", err);
+    select.innerHTML = `<option value="">Erreur backend : ${escapeHtml(err.message)}</option>`;
+    return;
+  }
+  try {
+    majAlerteEnseignants();
+    rafraichirSelectEnseignants(valeurActuelle);
+  } catch (err) {
+    console.error("rendu enseignants :", err);
+    select.innerHTML = `<option value="">Erreur rendu : ${escapeHtml(err.message)}</option>`;
+  }
+}
 
     // Crée un enseignant depuis les champs d'ajout rapide (lignes 4-7 de la
     // grille matière) et renvoie le "nom complet" (Prénom + Nom) à utiliser
@@ -9076,7 +9093,7 @@
         const s2 = data.seance2 || null;
         div.innerHTML = `
           ${jour === 'lundi'
-            ? `<span class="tut_lundi_cell"><label>${JOURS_LABELS[jour]}</label><button type="button" class="btn_skip_week tut_skip_btn" title="Sauter une semaine (lundi → dimanche) : la date avance de 7 jours, le numéro de semaine reste le même"><i class="bi bi-skip-forward"></i> Sauter</button></span>`
+            ? `<span class="tut_lundi_cell"><label>${JOURS_LABELS[jour]}</label><button type="button" class="btn_skip_week tut_skip_btn" title="Sauter une semaine (lundi → dimanche) : la date avance de 7 jours, le numéro de semaine reste le même"><i class="bi bi-skip-forward"></i><span class="tut_skip_label">Sauter</span></button></span>`
             : `<label${jour === 'samedi' ? ' title="Facultatif : laissez la matière vide pour ne pas planifier le samedi"' : ''}>${JOURS_LABELS[jour]}${jour === 'samedi' ? '*' : ''}</label>`}
           <span class="tut_date">${dateStr}</span>
           <input type="text" class="tut_debut tut_time_input" placeholder="19:00" value="${defaultDebut}" maxlength="5" />
