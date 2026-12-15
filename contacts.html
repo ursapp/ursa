@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f214d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Contacts" />
+  <title>Contacts - URSAPP</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="ursapp.png" />
+  <link rel="apple-touch-icon" href="ursapp.png" />
+  <style>
+    :root {
+      --paper: #ebfcff; --raised: #fff; --ink: #0f214d; --soft: #4a5d85;
+      --line: #d3e3f0; --teal: #0e7490; --seal: #f37640; --danger: #b3261e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 16px; }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--ink); color: #ebfcff;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 12px;
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h1 { font-size: 1.1rem; margin: 0; font-weight: 700; }
+    #btn_refresh, #btn_logout { background: transparent; border: 1px solid #ffffff55; color: inherit;
+      border-radius: 8px; padding: 6px 10px; font-size: .85rem; }
+    #btn_refresh:disabled { opacity: .5; }
+    #btn_logout { margin-left: 4px; }
+    #q { width: 100%; margin-top: 10px; font: inherit; padding: 12px 14px; border: 0;
+      border-radius: 10px; background: #fff; color: var(--ink); }
+    #q:focus { outline: 2px solid var(--seal); }
+    main { padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: 720px; margin: 0 auto; }
+    #meta { font-size: .78rem; color: var(--soft); margin: 4px 0 10px; }
+    .item { background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; }
+    .nom { font-weight: 600; }
+    .tag { display: inline-block; margin-top: 4px; font-family: ui-monospace, Consolas, monospace;
+      font-size: .72rem; color: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+    .coord { margin: 8px 0 0; color: var(--teal); white-space: pre-line; line-height: 1.7; word-break: break-word; }
+    .coord a { color: var(--teal); font-weight: 600; text-decoration: underline; padding: 4px 0; }
+    .vide, .err { color: var(--soft); text-align: center; margin: 28px 0; }
+    .err { color: var(--danger); }
+    .offline { background: #fff3cd; color: #8f5f00; font-size: .8rem; padding: 6px 12px;
+      text-align: center; display: none; }
+    .offline.on { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <h1>Chercher un contact</h1>
+      <div>
+        <button type="button" id="btn_refresh" aria-label="Actualiser">Actualiser</button>
+        <button type="button" id="btn_logout" aria-label="Se déconnecter">Quitter</button>
+      </div>
+    </div>
+    <input id="q" type="search" placeholder="Nom, prénom, raison sociale..." autocomplete="off"
+           autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+  </header>
+  <div class="offline" id="offline">Hors connexion — données enregistrées sur ce téléphone</div>
+  <main>
+    <p id="meta"></p>
+    <div id="results"><p class="vide">Chargement…</p></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/permissions.js"></script>
+  <script>
+    const CACHE_KEY = "ursapp_contacts_idx_v1";
+    let IDX = null;
+
+    // Même contrôle de session que l'accueil : sans profil connecté (ou session
+    // ancienne sans droits), on purge l'index local puis retour à index.html.
+    function sessionValide() {
+      return !!getCurrentUser() && !(window.URSPerm && URSPerm.sessionObsolete());
+    }
+    function purgerCache() {
+      try { localStorage.removeItem("ursapp_contacts_idx_v1"); } catch (e) {}
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const norm = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/\s+/g, " ").trim();
+
+    // Rend numéros et e-mails cliquables (appel / mail en un appui).
+    function lier(texte) {
+      return esc(texte)
+        .replace(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g, '<a href="mailto:$1">$1</a>')
+        .replace(/(\+?\d[\d .\-]{6,}\d)/g, (m) => {
+          const tel = m.replace(/[^\d+]/g, "");
+          return `<a href="tel:${tel}">${m}</a>`;
+        });
+    }
+
+    function lireCache() {
+      try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; }
+    }
+    function ecrireCache(data) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) { /* quota */ }
+    }
+
+    function afficher() {
+      const zone = $("results"), meta = $("meta");
+      if (!IDX) return;
+      meta.textContent = IDX.generatedAt
+        ? `${IDX.count} contacts — mis à jour le ${new Date(IDX.generatedAt).toLocaleString("fr-FR")}` : "";
+      const mots = norm($("q").value).split(" ").filter(Boolean);
+      if (!mots.length) { zone.innerHTML = '<p class="vide">Saisissez un nom pour lancer la recherche.</p>'; return; }
+      const trouves = IDX.contacts.filter((c) => mots.every((m) => c.k.includes(m)));
+      if (!trouves.length) { zone.innerHTML = '<p class="vide">Aucun contact trouvé.</p>'; return; }
+      const LIM = 50;
+      zone.innerHTML = trouves.slice(0, LIM).map((c) => `
+        <div class="item">
+          <div class="nom">${esc(c.n)}</div>
+          <span class="tag">${esc(c.r)} · ${esc(c.s)}</span>
+          <p class="coord">${lier(c.c)}</p>
+        </div>`).join("")
+        + (trouves.length > LIM ? `<p class="vide">${trouves.length - LIM} autres résultats : affinez la recherche.</p>` : "");
+    }
+
+    async function charger() {
+      const btn = $("btn_refresh");
+      btn.disabled = true;
+      try {
+        const data = await apiCall("getContactsIndex", {});
+        IDX = data; ecrireCache(data);
+        $("offline").classList.remove("on");
+      } catch (err) {
+        if (!IDX) $("results").innerHTML = `<p class="err">Erreur : ${esc(err.message)}</p>`;
+        else $("offline").classList.add("on");
+      } finally {
+        btn.disabled = false;
+        afficher();
+      }
+    }
+
+    if (!sessionValide()) {
+      purgerCache();
+      location.replace("index.html");
+    } else {
+      // Affichage immédiat depuis le cache, puis actualisation en arrière-plan.
+      IDX = lireCache();
+      if (IDX) afficher();
+      charger();
+
+      $("q").addEventListener("input", afficher);
+      $("btn_refresh").addEventListener("click", charger);
+      $("btn_logout").addEventListener("click", () => { purgerCache(); seDeconnecterEtRediriger(); });
+      window.addEventListener("online", charger);
+      window.addEventListener("offline", () => $("offline").classList.add("on"));
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
