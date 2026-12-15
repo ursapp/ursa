@@ -1,7 +1,7 @@
 // Service worker minimal : met en cache la coquille de l'app pour un lancement
 // instantané et hors connexion. Les appels au backend ne sont jamais interceptés.
 const CACHE = "ursapp-contacts-shell-v1";
-const SHELL = ["contacts.html", "manifest.webmanifest", "ursapp.png",
+const SHELL = ["contacts.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "js/config.js", "js/api.js", "js/session.js", "js/permissions.js"];
 
 self.addEventListener("install", (e) => {
