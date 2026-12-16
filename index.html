@@ -129,12 +129,35 @@
     @media (max-width: 1080px) {
       .navbar { padding: 0 var(--space_4); }
     }
-    .navbar[data-tone="dark"] {
-      background: var(--color_ink_soft);
-      border-bottom-color: var(--border_ink);
-      color: var(--text_inverse);
+    /* Couleurs du header de l'index (fond + texte) : à modifier ici. */
+    .navbar {
+      --navbar_bg: var(--color_paper_raised);
+      --navbar_fg: var(--color_ink);
+      --navbar_border: var(--border_soft);
+      background: var(--navbar_bg);
+      border-bottom-color: var(--navbar_border);
+      color: var(--navbar_fg);
     }
-    .navbar[data-tone="dark"] .page_title { color: var(--text_inverse); }
+    .navbar .page_title { color: var(--navbar_fg); }
+
+    /* Chargement : le trait bas du header est parcouru de gauche à droite
+       (même effet que sous les en-têtes de tableau, css/spinner.css). */
+    .navbar.is_busy::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent, var(--color_teal_light, #187a93), transparent) -40% 0 / 40% 100% no-repeat,
+        var(--navbar_border);
+      animation: head_line_sweep 1.1s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .navbar.is_busy::after { animation-duration: 3s; }
+    }
 
     .page_title_group {
       display: flex;
@@ -281,6 +304,7 @@
       flex: 0 0 auto;
       margin-inline-end: var(--space_3, 12px);
       object-fit: contain;
+      align-self: center;
     }
 
     .navbar_alert {
@@ -356,9 +380,9 @@
       gap: var(--space_2);
       padding: 0 var(--space_3);
       flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 1px solid color-mix(in srgb, var(--navbar_fg, var(--color_ink)) 30%, transparent);
       background: transparent;
-      color: var(--text_inverse);
+      color: var(--navbar_fg, var(--color_ink));
       font-size: var(--fs_sm);
       font-weight: 600;
       white-space: nowrap;
@@ -369,7 +393,7 @@
     .btn_logout:hover {
       background: var(--color_danger);
       border-color: var(--color_danger);
-      color: var(--text_inverse);
+      color: #ffffff;
     }
     /* Sur mobile, le bouton de déconnexion n'affiche que son icône */
     @media (max-width: 560px) {
@@ -380,6 +404,27 @@
         justify-content: center;
       }
       .btn_logout_label { display: none; }
+    }
+
+    /* ---------- Signe de problème de connexion, à côté du titre ---------- */
+    .conn_row { display: flex; align-items: center; gap: var(--space_3); min-width: 0; }
+    .conn_alert {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space_2);
+      padding: 2px var(--space_3);
+      border-radius: var(--radius_sm);
+      background: var(--color_danger);
+      color: var(--text_inverse);
+      font-family: var(--font_display);
+      font-size: var(--fs_sm);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .conn_alert[hidden] { display: none; }
+    @media (max-width: 700px) {
+      .conn_alert span { display: none; }
     }
 
     /* ---------- État d'erreur commun (chargement : css/spinner.css) ---------- */
@@ -669,8 +714,11 @@
     .idx_gantt_head.is_controle { background: color-mix(in srgb, var(--idx_controle) 32%, var(--color_paper_raised)); }
     /* Colonne d'un jour de contrôle : bande orange clair sur toute la hauteur (sans position:relative, pour rester sous les barres). */
     .idx_gantt_colctrl { min-height: 44px; background: color-mix(in srgb, var(--idx_controle) 14%, transparent); }
-    .idx_gantt_label { position: sticky; left: 0; z-index: 2; background: var(--color_paper_raised); padding: var(--space_2) var(--space_3); border-right: 1px solid var(--border_soft); }
+    .idx_gantt_label { position: sticky; left: 0; z-index: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; background: var(--color_paper_raised); padding: var(--space_2) var(--space_2); border-right: 1px solid var(--border_soft); }
     .idx_gantt_label.is_corner { z-index: 4; top: 0; grid-row: span 2; font-weight: 600; color: var(--text_secondary); }
+    .idx_gantt_label.has_acces { padding-right: 30px; }
+    .idx_gantt_acces { position: absolute; top: var(--space_2); right: var(--space_1); color: var(--color_info, #0b5fb0); font-size: 1rem; line-height: 1; text-decoration: none; }
+    .idx_gantt_acces:hover { color: var(--color_teal); }
     .idx_gantt_label b { display: block; font-size: var(--fs_sm); }
     .idx_gantt_label span { display: block; color: var(--text_secondary); }
     .idx_gantt_bar { align-self: center; height: 22px; margin: 0 1px; background: var(--color_teal); border-radius: var(--radius_sm); opacity: .9; }
@@ -804,14 +852,69 @@
     }
     .btn_ghost:hover { border-color: var(--color_seal); color: var(--color_seal_text); }
   </style>
+  <style>
+    /* Transition « morphose » du logo : uniquement à l'arrivée depuis cons.html (logo à droite -> à gauche). */
+    @view-transition { navigation: auto; }
+    .navbar_logo { view-transition-name: ursapp_logo; }
+    ::view-transition-group(ursapp_logo) {
+      animation-duration: 0.6s;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(*) { animation-duration: 0.01s; }
+    }
+  </style>
+  <script>
+    // Morphose du logo : seulement cons.html -> index.html ; aucune transition au départ de l'index.
+    window.addEventListener("pageswap", (e) => { if (e.viewTransition) e.viewTransition.skipTransition(); });
+    window.addEventListener("pagereveal", (e) => {
+      if (!e.viewTransition) return;
+      const from = window.navigation && navigation.activation && navigation.activation.from;
+      let nom = "";
+      try { nom = from ? new URL(from.url).pathname.split("/").pop() : ""; } catch (_) {}
+      if (nom !== "cons.html") e.viewTransition.skipTransition();
+    });
+  </script>
+  <style>
+    /* ---------- Décor "écailles" (couleurs du logo) : une seule surface, tout le bas de la page ---------- */
+    :root { --cu: clamp(13px, 1.7vw, 24px); --cw: calc(var(--cu) * 1.5); --ch: calc(var(--cu) * 2.2); }
+    .scales_floor {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;
+      height: calc(var(--cu) * 14);
+      -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+      mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+    }
+    .sc_r { display: flex; height: var(--cu); }
+    .sc_r.o { margin-left: calc(var(--cw) / -2); }
+    .sc_r i {
+      flex: 0 0 var(--cw); height: var(--ch);
+      border-radius: calc(var(--cw) / 2) calc(var(--cw) / 2) 0 0;
+      background: color-mix(in srgb, color-mix(in srgb, var(--r), #fff var(--lt, 0%)), #12399e var(--dk, 0%));
+      box-shadow: 0 -1px 3px rgba(15, 33, 77, .38), 1px 0 2px rgba(15, 33, 77, .2), -1px 0 2px rgba(15, 33, 77, .2);
+    }
+    .sc_r i.l1 { --lt: 14%; } .sc_r i.l2 { --lt: 26%; } .sc_r i.l3 { --lt: 40%; }
+    .sc_r i.d1 { --dk: 12%; } .sc_r i.d2 { --dk: 24%; }
+    .sc_r i.o1 { background: #f7931e; }
+    .sc_r i.o2 { background: linear-gradient(135deg, #f7931e, var(--color_seal, #f37640)); }
+    /* Le contenu passe devant le décor */
+    .index_content { position: relative; z-index: 1; }
+    @media (max-width: 560px) { .scales_floor { opacity: .55; } }
+  </style>
 </head>
 <body>
 
-  <header class="navbar" data-tone="dark">
+  <div class="scales_floor" aria-hidden="true"><div class="sc_r" style="--r:#cfeaff"><i></i><i></i><i></i><i></i><i></i><i></i><i class="o2"></i><i></i><i class="l1"></i><i></i><i class="o2"></i><i></i><i class="d1"></i><i></i><i class="o1"></i><i class="d1"></i><i></i><i></i><i class="l1"></i><i class="o2"></i><i class="d1"></i><i class="o1"></i><i class="l1"></i><i></i><i class="l1"></i><i class="l1"></i><i class="d1"></i><i class="l3"></i><i class="l2"></i><i class="l2"></i><i class="d1"></i><i class="l2"></i><i class="l3"></i><i></i><i></i><i></i><i class="o2"></i><i></i><i class="d2"></i><i class="l2"></i><i></i><i class="o1"></i><i></i><i class="l2"></i><i class="o2"></i><i class="l3"></i><i></i><i class="d1"></i><i></i><i></i><i class="o1"></i><i></i><i></i><i class="l2"></i><i></i><i class="l2"></i><i class="o2"></i><i></i><i class="l2"></i><i class="o1"></i><i class="l3"></i><i></i><i></i><i class="l3"></i><i></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i class="l2"></i><i class="l1"></i><i class="o2"></i><i class="d2"></i><i class="o2"></i><i></i><i></i><i class="d2"></i><i class="l3"></i><i class="o2"></i><i class="l1"></i><i class="o2"></i><i></i><i class="o2"></i><i class="o2"></i><i class="l1"></i><i></i><i class="l2"></i><i></i><i></i><i class="l3"></i><i class="d2"></i><i></i><i class="l2"></i><i class="l2"></i><i></i><i class="o2"></i><i></i><i></i><i class="d2"></i><i class="l2"></i><i class="l3"></i><i></i><i class="l2"></i><i></i><i></i><i></i><i class="l3"></i><i></i><i></i><i class="l3"></i></div><div class="sc_r o" style="--r:#bbe2fd"><i></i><i></i><i class="l1"></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i class="d2"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="d1"></i><i class="l2"></i><i></i><i class="d1"></i><i></i><i></i><i class="l3"></i><i class="d2"></i><i class="l3"></i><i></i><i></i><i></i><i class="o1"></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i class="o2"></i><i></i><i class="l1"></i><i class="o1"></i><i class="d1"></i><i class="d2"></i><i class="d1"></i><i></i><i class="l2"></i><i class="o2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i class="l3"></i><i class="l2"></i><i></i><i class="d2"></i><i class="d1"></i><i></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="o1"></i><i class="l3"></i><i class="d2"></i><i></i><i></i><i class="l2"></i><i></i><i class="d2"></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i class="d2"></i><i class="o2"></i><i class="d2"></i><i class="l1"></i><i class="o2"></i><i></i><i class="l1"></i><i></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i class="l2"></i><i></i><i></i><i class="l2"></i><i></i><i class="d1"></i><i class="o1"></i><i class="l3"></i><i></i><i></i><i></i><i class="o2"></i><i class="l3"></i><i></i><i class="o1"></i><i class="l2"></i><i></i><i class="o2"></i><i></i><i class="o2"></i><i></i><i></i><i></i></div><div class="sc_r" style="--r:#a8dafc"><i></i><i></i><i></i><i class="d1"></i><i></i><i class="d1"></i><i class="l1"></i><i></i><i class="d2"></i><i></i><i class="d2"></i><i class="l2"></i><i></i><i></i><i></i><i class="d2"></i><i></i><i></i><i class="o1"></i><i class="l1"></i><i></i><i></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="o1"></i><i class="l3"></i><i></i><i class="o1"></i><i></i><i></i><i class="d1"></i><i></i><i class="d1"></i><i class="o1"></i><i class="o1"></i><i></i><i></i><i class="l3"></i><i></i><i></i><i></i><i class="o2"></i><i class="o2"></i><i></i><i class="d2"></i><i></i><i class="o2"></i><i class="l3"></i><i></i><i class="l3"></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i class="d1"></i><i></i><i></i><i class="d2"></i><i class="l3"></i><i class="o2"></i><i class="o2"></i><i class="o1"></i><i class="d2"></i><i class="l2"></i><i class="d2"></i><i class="o2"></i><i class="o2"></i><i class="d1"></i><i></i><i class="d1"></i><i></i><i class="o2"></i><i class="d1"></i><i class="o2"></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i class="l3"></i><i></i><i></i><i></i><i class="d2"></i><i class="d1"></i><i></i><i class="d1"></i><i class="o1"></i><i class="l1"></i><i class="d2"></i><i></i><i class="l2"></i><i class="d2"></i><i class="l2"></i><i class="o1"></i><i></i><i class="o2"></i><i></i><i class="d2"></i><i class="o1"></i><i></i><i></i><i class="o1"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i class="d1"></i><i class="o2"></i></div><div class="sc_r o" style="--r:#94d2fa"><i class="l2"></i><i></i><i></i><i class="l1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l3"></i><i></i><i class="d1"></i><i class="l1"></i><i></i><i></i><i class="d2"></i><i class="o1"></i><i class="d2"></i><i class="l1"></i><i></i><i></i><i class="d2"></i><i></i><i></i><i class="l2"></i><i class="o2"></i><i class="o1"></i><i></i><i class="d1"></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="l3"></i><i class="d2"></i><i class="l1"></i><i class="o2"></i><i></i><i class="o1"></i><i></i><i></i><i class="l1"></i><i class="d2"></i><i class="d2"></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i class="o2"></i><i class="o2"></i><i></i><i class="l1"></i><i class="d2"></i><i class="l1"></i><i></i><i></i><i></i><i class="l2"></i><i></i><i class="o1"></i><i></i><i></i><i></i><i class="o2"></i><i class="l3"></i><i class="o2"></i><i></i><i></i><i></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i></i><i class="l2"></i><i class="l2"></i><i class="d2"></i><i class="l1"></i><i></i><i></i><i class="o1"></i><i class="o1"></i><i></i><i class="d2"></i><i></i><i></i><i class="l2"></i><i class="o1"></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i class="o2"></i><i></i><i></i><i class="l2"></i><i></i><i class="o2"></i><i class="d1"></i><i class="d2"></i><i class="l1"></i><i></i><i></i><i class="d2"></i></div><div class="sc_r" style="--r:#79c6f8"><i></i><i class="o2"></i><i></i><i class="l1"></i><i class="o2"></i><i class="l3"></i><i></i><i class="d1"></i><i class="l1"></i><i class="l3"></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i class="o2"></i><i class="d1"></i><i class="l1"></i><i class="d1"></i><i class="o2"></i><i class="o2"></i><i class="l1"></i><i></i><i></i><i class="d2"></i><i></i><i></i><i></i><i class="l1"></i><i class="o2"></i><i></i><i class="l2"></i><i class="o2"></i><i class="o2"></i><i class="d2"></i><i></i><i></i><i class="d1"></i><i class="d2"></i><i class="l3"></i><i class="o2"></i><i class="l2"></i><i class="o1"></i><i></i><i></i><i></i><i></i><i class="d1"></i><i class="l3"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="o1"></i><i class="l3"></i><i class="d1"></i><i></i><i class="l3"></i><i class="d1"></i><i></i><i></i><i class="d1"></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i></i><i></i><i class="o1"></i><i class="o2"></i><i></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="d1"></i><i class="d1"></i><i class="l2"></i><i class="o2"></i><i class="l1"></i><i class="l2"></i><i></i><i></i><i class="l1"></i><i class="l1"></i><i></i><i></i><i></i><i class="o2"></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i></i><i class="l3"></i><i></i><i></i><i></i><i class="o2"></i><i class="l1"></i><i class="l2"></i></div><div class="sc_r o" style="--r:#5cb8f6"><i></i><i class="o2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o1"></i><i></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i class="l3"></i><i class="d1"></i><i class="o2"></i><i></i><i class="o1"></i><i class="d2"></i><i></i><i class="o2"></i><i></i><i class="o2"></i><i></i><i></i><i class="l2"></i><i class="d2"></i><i></i><i></i><i></i><i class="o1"></i><i class="l2"></i><i></i><i class="o2"></i><i class="o2"></i><i></i><i class="l3"></i><i class="o2"></i><i></i><i></i><i class="d1"></i><i></i><i class="d1"></i><i class="o2"></i><i class="o1"></i><i class="o1"></i><i class="l1"></i><i class="o2"></i><i class="d2"></i><i></i><i class="o1"></i><i class="l2"></i><i class="o2"></i><i class="o2"></i><i></i><i></i><i class="d1"></i><i class="o2"></i><i></i><i class="d1"></i><i class="l2"></i><i></i><i class="d2"></i><i></i><i class="l1"></i><i></i><i class="l1"></i><i class="d1"></i><i></i><i class="l2"></i><i class="l1"></i><i class="d2"></i><i class="o2"></i><i class="o1"></i><i></i><i class="o2"></i><i class="d2"></i><i></i><i class="l1"></i><i></i><i class="d2"></i><i></i><i class="o1"></i><i class="o2"></i><i></i><i class="o1"></i><i></i><i class="o1"></i><i></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i></i><i></i><i class="d1"></i><i></i><i class="l1"></i><i></i><i></i><i class="o2"></i><i></i></div><div class="sc_r" style="--r:#3fabf3"><i class="o1"></i><i></i><i class="d1"></i><i></i><i class="o2"></i><i class="l3"></i><i class="d2"></i><i></i><i></i><i class="d1"></i><i></i><i></i><i class="l3"></i><i class="l3"></i><i></i><i></i><i></i><i class="l1"></i><i></i><i></i><i></i><i class="o1"></i><i class="d2"></i><i class="o2"></i><i class="l3"></i><i class="l2"></i><i class="o2"></i><i class="o1"></i><i></i><i class="l2"></i><i class="o2"></i><i class="o2"></i><i></i><i class="l2"></i><i class="l2"></i><i class="d1"></i><i></i><i class="l1"></i><i></i><i class="d1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l1"></i><i class="o1"></i><i></i><i></i><i></i><i></i><i class="o2"></i><i class="o2"></i><i class="d2"></i><i></i><i class="l3"></i><i class="o1"></i><i></i><i></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i></i><i class="l2"></i><i class="l2"></i><i class="d2"></i><i class="d1"></i><i></i><i></i><i class="l3"></i><i class="l1"></i><i class="l1"></i><i></i><i class="d2"></i><i class="l1"></i><i></i><i class="l3"></i><i class="d2"></i><i></i><i class="l2"></i><i></i><i class="d1"></i><i></i><i></i><i class="d2"></i><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l3"></i><i></i><i class="o1"></i><i></i><i class="o1"></i><i class="o2"></i><i class="l3"></i><i class="l3"></i><i class="d2"></i><i></i><i class="l2"></i><i></i><i></i><i class="l2"></i><i></i><i class="d2"></i></div><div class="sc_r o" style="--r:#229df0"><i class="o2"></i><i class="o1"></i><i></i><i></i><i></i><i class="d1"></i><i class="d1"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i><i class="d1"></i><i class="l1"></i><i class="o2"></i><i class="o2"></i><i></i><i></i><i class="d2"></i><i class="l2"></i><i></i><i class="d1"></i><i></i><i></i><i class="o2"></i><i></i><i></i><i class="l3"></i><i class="d1"></i><i class="l3"></i><i class="d2"></i><i></i><i></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i class="d1"></i><i class="o1"></i><i class="d1"></i><i class="d1"></i><i class="o1"></i><i></i><i></i><i class="l2"></i><i></i><i class="l3"></i><i class="d2"></i><i></i><i class="l2"></i><i></i><i></i><i></i><i class="l1"></i><i class="l3"></i><i class="d2"></i><i></i><i class="d2"></i><i></i><i class="o2"></i><i class="o2"></i><i class="l2"></i><i></i><i class="o2"></i><i class="l3"></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i class="d2"></i><i class="l3"></i><i class="d2"></i><i></i><i></i><i></i><i class="l2"></i><i></i><i class="d2"></i><i></i><i></i><i class="o2"></i><i class="o1"></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i></i><i class="d1"></i><i></i><i></i><i class="l1"></i><i></i><i></i><i class="d2"></i><i></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i></i><i class="d1"></i><i class="l1"></i><i class="d1"></i><i></i><i class="o2"></i><i></i></div><div class="sc_r" style="--r:#1d8ce9"><i></i><i class="d2"></i><i class="d1"></i><i></i><i></i><i></i><i class="d1"></i><i class="o2"></i><i></i><i class="l1"></i><i></i><i class="l3"></i><i class="l1"></i><i class="l2"></i><i class="o2"></i><i class="o1"></i><i></i><i class="d1"></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="d2"></i><i></i><i class="l3"></i><i class="l3"></i><i></i><i class="o2"></i><i></i><i class="l3"></i><i class="o2"></i><i class="d1"></i><i></i><i class="l3"></i><i class="l2"></i><i></i><i></i><i></i><i class="d2"></i><i></i><i></i><i class="d2"></i><i class="o1"></i><i></i><i class="l2"></i><i class="l3"></i><i class="d2"></i><i></i><i class="d1"></i><i class="d2"></i><i></i><i class="o2"></i><i class="l3"></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="o2"></i><i class="l1"></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o2"></i><i class="d2"></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i class="d2"></i><i></i><i></i><i class="o2"></i><i class="l1"></i><i class="l3"></i><i></i><i class="o2"></i><i></i><i class="l1"></i><i class="d1"></i><i></i><i class="d1"></i><i></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i></i><i class="d2"></i><i class="d1"></i><i></i><i></i><i class="d1"></i><i></i></div><div class="sc_r o" style="--r:#1c7be1"><i class="d2"></i><i class="o1"></i><i class="d1"></i><i class="l2"></i><i class="d1"></i><i class="l2"></i><i class="l2"></i><i class="o1"></i><i></i><i></i><i class="o1"></i><i class="l2"></i><i class="l3"></i><i class="l2"></i><i class="d1"></i><i></i><i class="d2"></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i></i><i class="d2"></i><i></i><i class="o2"></i><i></i><i></i><i class="l1"></i><i class="l2"></i><i class="o2"></i><i class="d2"></i><i class="l1"></i><i class="d2"></i><i class="o2"></i><i class="o1"></i><i></i><i class="l2"></i><i></i><i></i><i class="o1"></i><i></i><i class="l2"></i><i class="l2"></i><i class="l1"></i><i class="o2"></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i class="l2"></i><i class="o2"></i><i class="o1"></i><i class="o2"></i><i class="l1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="l1"></i><i></i><i class="l2"></i><i class="l3"></i><i></i><i></i><i></i><i class="d1"></i><i></i><i></i><i></i><i></i><i></i><i class="d1"></i><i class="l1"></i><i></i><i class="o1"></i><i class="o1"></i><i></i><i class="l1"></i><i></i><i class="d1"></i><i></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i class="l1"></i><i></i><i></i><i class="l1"></i><i></i><i class="o1"></i><i class="l3"></i><i></i><i class="l3"></i><i class="o1"></i><i class="o2"></i><i></i><i></i><i></i></div><div class="sc_r" style="--r:#1a6ad9"><i class="l2"></i><i></i><i></i><i class="o1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o1"></i><i></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i class="l1"></i><i class="d1"></i><i></i><i></i><i></i><i></i><i class="l3"></i><i class="o2"></i><i></i><i class="l2"></i><i class="o2"></i><i class="l1"></i><i></i><i class="o1"></i><i></i><i></i><i class="l2"></i><i class="o2"></i><i class="d1"></i><i class="d2"></i><i></i><i class="o2"></i><i></i><i class="o2"></i><i></i><i class="l3"></i><i></i><i class="l3"></i><i></i><i></i><i class="l2"></i><i></i><i></i><i></i><i class="l3"></i><i></i><i></i><i class="l1"></i><i class="d2"></i><i class="d1"></i><i></i><i class="d2"></i><i class="d1"></i><i></i><i class="l3"></i><i class="l1"></i><i class="o2"></i><i></i><i class="d1"></i><i></i><i class="l2"></i><i></i><i></i><i class="l1"></i><i></i><i></i><i class="o2"></i><i class="d1"></i><i></i><i></i><i class="l2"></i><i class="d2"></i><i></i><i></i><i class="d2"></i><i></i><i></i><i class="l3"></i><i class="l2"></i><i></i><i class="l3"></i><i></i><i class="l2"></i><i class="l3"></i><i class="l3"></i><i class="o2"></i><i></i><i class="d2"></i><i class="d1"></i><i class="l1"></i><i class="l1"></i><i class="l2"></i><i></i><i></i><i class="l1"></i><i></i><i class="o2"></i><i class="d1"></i><i class="d2"></i><i class="o2"></i></div><div class="sc_r o" style="--r:#1859c9"><i></i><i class="o2"></i><i class="l1"></i><i></i><i></i><i class="l1"></i><i class="o2"></i><i class="d1"></i><i class="o2"></i><i></i><i></i><i></i><i class="o2"></i><i></i><i class="o2"></i><i></i><i class="l3"></i><i></i><i class="l2"></i><i class="d1"></i><i class="d2"></i><i></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i class="o2"></i><i class="l3"></i><i></i><i class="d2"></i><i class="d2"></i><i class="l3"></i><i class="o1"></i><i></i><i class="d2"></i><i class="l1"></i><i></i><i></i><i class="l1"></i><i></i><i class="d1"></i><i class="l3"></i><i></i><i></i><i class="l3"></i><i class="d2"></i><i></i><i></i><i class="o2"></i><i class="d1"></i><i class="l1"></i><i></i><i></i><i class="d1"></i><i class="d2"></i><i></i><i></i><i class="d1"></i><i></i><i class="d2"></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i></i><i class="o2"></i><i></i><i class="l2"></i><i></i><i class="o2"></i><i class="l1"></i><i></i><i class="d2"></i><i class="l2"></i><i class="d1"></i><i></i><i></i><i></i><i class="o1"></i><i class="o1"></i><i></i><i class="d2"></i><i></i><i class="o1"></i><i class="l2"></i><i class="o1"></i><i class="l2"></i><i></i><i class="l2"></i><i class="l2"></i><i class="d1"></i><i class="l1"></i><i></i><i class="l1"></i><i></i><i class="l2"></i><i class="o1"></i><i></i><i class="d2"></i><i></i><i class="l1"></i><i></i><i class="d2"></i><i></i><i></i><i></i><i></i><i></i><i class="l2"></i><i></i></div><div class="sc_r" style="--r:#1549b4"><i class="d2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o2"></i><i class="l1"></i><i></i><i></i><i class="l3"></i><i></i><i></i><i></i><i class="o2"></i><i class="l3"></i><i class="d2"></i><i class="l2"></i><i class="l1"></i><i></i><i></i><i class="d1"></i><i class="l1"></i><i></i><i class="o1"></i><i></i><i></i><i></i><i></i><i></i><i class="d2"></i><i class="o2"></i><i class="l3"></i><i></i><i class="o2"></i><i></i><i></i><i class="l3"></i><i></i><i class="d1"></i><i class="l1"></i><i></i><i></i><i class="l1"></i><i class="d1"></i><i class="d1"></i><i class="l3"></i><i class="d1"></i><i class="l1"></i><i class="o2"></i><i></i><i></i><i></i><i class="l3"></i><i></i><i class="d2"></i><i class="l1"></i><i class="o2"></i><i></i><i></i><i></i><i class="d1"></i><i></i><i class="d2"></i><i class="o1"></i><i class="d1"></i><i class="d2"></i><i></i><i class="d2"></i><i class="d1"></i><i class="l2"></i><i class="d2"></i><i class="o2"></i><i class="o2"></i><i></i><i></i><i class="o2"></i><i></i><i class="d1"></i><i class="l3"></i><i></i><i class="d1"></i><i class="l2"></i><i class="o1"></i><i></i><i class="o2"></i><i class="l1"></i><i></i><i></i><i class="d2"></i><i class="d2"></i><i class="l1"></i><i class="o2"></i><i></i><i></i><i class="l3"></i><i class="d2"></i><i class="l3"></i><i class="l1"></i><i></i><i class="l1"></i><i class="d1"></i><i class="o1"></i><i></i><i></i><i class="d2"></i><i class="o2"></i></div><div class="sc_r o" style="--r:#12399e"><i class="o2"></i><i class="l3"></i><i class="o2"></i><i class="o1"></i><i></i><i></i><i class="o1"></i><i class="d1"></i><i class="d1"></i><i></i><i></i><i></i><i class="l1"></i><i class="o1"></i><i></i><i class="d2"></i><i class="l3"></i><i class="d1"></i><i class="l1"></i><i></i><i class="l1"></i><i class="o2"></i><i class="d2"></i><i class="o2"></i><i></i><i class="d1"></i><i class="l3"></i><i></i><i></i><i class="l2"></i><i></i><i class="l2"></i><i class="d2"></i><i class="l1"></i><i class="l3"></i><i></i><i></i><i class="l2"></i><i></i><i class="d2"></i><i class="o2"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o1"></i><i class="l2"></i><i class="l2"></i><i></i><i></i><i class="l2"></i><i></i><i class="l1"></i><i></i><i class="l3"></i><i class="l1"></i><i></i><i class="d1"></i><i class="o2"></i><i class="d2"></i><i class="o1"></i><i></i><i></i><i></i><i class="l3"></i><i></i><i></i><i></i><i></i><i class="d2"></i><i class="d1"></i><i></i><i class="l3"></i><i></i><i></i><i class="l2"></i><i></i><i></i><i class="o1"></i><i class="l2"></i><i></i><i></i><i class="l1"></i><i></i><i></i><i class="l3"></i><i class="o1"></i><i class="l3"></i><i class="o2"></i><i></i><i></i><i></i><i></i><i class="l2"></i><i class="o2"></i><i class="d2"></i><i class="d1"></i><i class="o2"></i><i class="l1"></i><i class="d2"></i><i class="l2"></i><i class="l2"></i><i></i><i class="l2"></i><i class="o2"></i><i class="l2"></i><i></i></div></div>
+
+  <header class="navbar">
     <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">Accueil</span>
-      <h1 class="page_title">CNFCPP - UR Siliana</h1>
+      <div class="conn_row">
+        <h1 class="page_title">CNFCPP - UR Siliana</h1>
+        <span class="conn_alert" id="conn_alert" role="status" hidden>
+          <i class="bi bi-wifi-off"></i> <span>Connexion impossible</span>
+        </span>
+      </div>
     </div>
     <div class="navbar_alert" id="navbar_card_alert"></div>
     <div class="navbar_actions">
@@ -822,6 +925,54 @@
       </button>
     </div>
   </header>
+
+  <!-- Signe de problème de connexion : hors ligne, ou appel au serveur sans réponse valide.
+       Tant qu'il est affiché, nouvel essai toutes les 3 secondes. -->
+  <script>
+    (function () {
+      const badge = document.getElementById("conn_alert");
+      const echecs = new Set(); // actions en échec, retirées dès qu'elles réussissent
+      let minuteur = null;
+
+      function afficher() {
+        badge.hidden = navigator.onLine && echecs.size === 0;
+        if (!badge.hidden && !minuteur) minuteur = setTimeout(reessayer, 3000);
+      }
+
+      // Essai par une petite lecture ; on recharge les données (et non la page :
+      // hors ligne, recharger la page afficherait l'erreur du navigateur).
+      async function reessayer() {
+        try {
+          if (navigator.onLine) {
+            await apiCall("getFraisPP", {});
+            echecs.clear();
+            actualiserAlertesAccueil();
+            const connexion = document.getElementById("login_modal_overlay");
+            if (connexion.classList.contains("is_visible") && connexion.querySelector("#login_users_grid .error_state")) {
+              ouvrirModaleConnexion();
+            }
+          }
+        } catch (err) { /* toujours en panne : on réessaie */ }
+        minuteur = null;
+        afficher();
+      }
+
+      window.addEventListener("ursapp:connexion", (e) => {
+        if (e.detail.ok) echecs.delete(e.detail.action);
+        else echecs.add(e.detail.action);
+        afficher();
+      });
+      // Trait de chargement du header tant qu'au moins un appel est en cours.
+      let enCours = 0;
+      window.addEventListener("ursapp:appel", (e) => {
+        enCours = Math.max(0, enCours + e.detail.delta);
+        document.querySelector("header.navbar").classList.toggle("is_busy", enCours > 0);
+      });
+      window.addEventListener("online", afficher);
+      window.addEventListener("offline", afficher);
+      afficher();
+    })();
+  </script>
 
   <main class="index_content">
     <div class="index_grid">
@@ -843,8 +994,8 @@
         <h3>Crédit d'impôt</h3>
         <ul class="index_card_sections">
           <li><a href="ci.html#tdb">Tableau de bord</a></li>
-          <li><a href="ci.html#bilans_siliana">Bilans Siliana</a></li>
-          <li><a href="ci.html#bilans_tunis">Bilans Tunis</a></li>
+          <li><a href="ci.html#bilans">Bilans</a></li>
+          <li><a href="ci.html#compagne">Compagne</a></li>
         </ul>
       </article>
 
@@ -1028,7 +1179,7 @@
       </div>
       <div class="fi_modal_footer fi_smig_footer">
         <button type="button" class="btn_ghost" data-smig-copy hidden><i class="bi bi-clipboard-plus"></i> Copier SMIG</button>
-        <button type="button" class="btn_ghost" data-smig-save hidden><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_ghost" data-smig-save hidden><i class="bi bi-check-lg"></i> Valider</button>
         <!-- <button type="button" class="btn_ghost" data-smig-cancel>Annuler</button> -->
       </div>
     </div>
@@ -1069,7 +1220,7 @@
       </div>
       <div class="fi_modal_footer">
         <button type="button" class="btn_ghost" id="idx_spec_btn_ajouter"><i class="bi bi-plus-lg"></i> Ajouter</button>
-        <button type="button" class="btn_ghost" id="idx_spec_btn_enregistrer" hidden><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_ghost" id="idx_spec_btn_enregistrer" hidden><i class="bi bi-check-lg"></i> Valider</button>
         <button type="button" class="btn_ghost" id="idx_spec_btn_annuler" hidden>Annuler</button>
       </div>
     </div>
@@ -1317,7 +1468,7 @@
     // en-tête dans la ligne des jours. Jour = 1er jour de la barre + colonnes de 26 px.
     function brancherSurvolJours(corps) {
       const LARGEUR_JOUR = 26;
-      const LARGEUR_LABEL = 230; // doit correspondre à grid-template-columns de construireGantt
+      const LARGEUR_LABEL = 160; // doit correspondre à grid-template-columns de construireGantt
       const grille = corps.querySelector(".idx_gantt");
       if (!grille) return;
       const min = Number(grille.dataset.min);
@@ -1514,7 +1665,7 @@
         if (a.dc !== null) joursControle.add(a.dc);
       });
 
-      let html = `<div class="idx_gantt" data-min="${min}" style="grid-template-columns: 230px repeat(${n}, 26px);">`;
+      let html = `<div class="idx_gantt" data-min="${min}" style="grid-template-columns: 160px repeat(${n}, 26px);">`;
       html += `<div class="idx_gantt_label is_corner" style="grid-column:1;grid-row:1 / span 2;">Action</div>`;
 
       // Ligne des mois (cellules fusionnées) puis ligne des jours
@@ -1537,9 +1688,14 @@
       lignes.forEach((a, r) => {
         const row = r + 3;
         const lieu = lieuCourtSuivi(a.lieu);
-        const info = [a.ref, lieu].filter(Boolean).join(" ");
+        // Réf de l'action seule (ex. "AC.001") : la réf complète du plan reste dans a.ref (liens, glisser du contrôle).
+        const refCourte = String(a.ref || "").split("/").pop().trim();
+        const info = [refCourte, lieu].filter(Boolean).join(" ");
         const infoBulle = [a.entreprise, a.theme, `${a.dateDebut} → ${a.dateFin}`, a.horaire, a.lieu, a.cabinet, a.dc !== null ? `Contrôle : ${a.dateControle}${a.chargeControle ? " (" + a.chargeControle + ")" : ""}` : ""].filter(Boolean).join("\n");
-        html += `<div class="idx_gantt_label" style="grid-column:1;grid-row:${row};" title="${escSuivi(infoBulle)}"><b>${escSuivi(a.nomCommercial || a.entreprise)}</b><span>${escSuivi(info)}</span></div>`;
+        // Dès la date du contrôle : lien direct vers le plan de l'action (plan.html?dti=<id du plan>).
+        const controlePasse = a.dc !== null && a.dc <= auj && a.planId;
+        const lienPlan = controlePasse ? `<a class="idx_gantt_acces" href="plan.html?dti=${encodeURIComponent(a.planId)}&ref=${encodeURIComponent(a.ref)}" title="Ouvrir le plan" aria-label="Ouvrir le plan"><i class="bi bi-box-arrow-up-right"></i></a>` : "";
+        html += `<div class="idx_gantt_label${controlePasse ? " has_acces" : ""}" style="grid-column:1;grid-row:${row};" title="${escSuivi(infoBulle)}"><b>${escSuivi(a.nomCommercial || a.entreprise)}</b><span>${escSuivi(info)}</span>${lienPlan}</div>`;
         joursControle.forEach((jc) => {
           if (jc >= min && jc <= max) html += `<div class="idx_gantt_colctrl" style="grid-column:${jc - min + 2};grid-row:${row};"></div>`;
         });
