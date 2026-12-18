@@ -717,7 +717,7 @@
     .idx_gantt_label { position: sticky; left: 0; z-index: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; background: var(--color_paper_raised); padding: var(--space_2) var(--space_2); border-right: 1px solid var(--border_soft); }
     .idx_gantt_label.is_corner { z-index: 4; top: 0; grid-row: span 2; font-weight: 600; color: var(--text_secondary); }
     .idx_gantt_label.has_acces { padding-right: 30px; }
-    .idx_gantt_acces { position: absolute; top: var(--space_2); right: var(--space_1); color: var(--color_info, #0b5fb0); font-size: 1rem; line-height: 1; text-decoration: none; }
+    .idx_gantt_acces { position: absolute; top: 50%; transform: translateY(-50%); right: var(--space_1); color: var(--color_info, #0b5fb0); font-size: 1.35rem; -webkit-text-stroke: 0.6px currentColor; line-height: 1; text-decoration: none; }
     .idx_gantt_acces:hover { color: var(--color_teal); }
     .idx_gantt_label b { display: block; font-size: var(--fs_sm); }
     .idx_gantt_label span { display: block; color: var(--text_secondary); }
