@@ -466,6 +466,9 @@
       font-size: var(--fs_sm);
       line-height: 1.5;
     }
+
+    /* « Chargement… » des sections : centré */
+    main.app_content tr.table_loading_row > td { text-align: center !important; }
   </style>
   <script src="js/session.js"></script>
   <script src="js/permissions.js"></script>
@@ -476,6 +479,7 @@
 
   <header class="navbar">
     <button type="button" class="hamburger_btn"><i class="bi bi-list"></i></button>
+    <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">PP · Promotion professionnelle</span>
       <h1 class="page_title">Promotion professionnelle</h1>
@@ -504,7 +508,7 @@
     </aside>
 
     <main class="app_content">
-      <section id="campagne" class="panel" data-perm="pp.campagne">
+      <section id="campagne" class="panel" data-perm="pp.campagne" hidden>
         <div class="panel_header">
           <h2><i class="bi bi-megaphone"></i> Campagne</h2>
           <div class="panel_header_actions">
@@ -694,7 +698,7 @@
         </div>
       </section>
 
-      <section id="dossiers" class="panel" data-perm="pp.dossiers">
+      <section id="dossiers" class="panel" data-perm="pp.dossiers" hidden>
         <div class="panel_header">
           <h2><i class="bi bi-folder2-open"></i> Dossiers</h2>
           <span class="dossier_pending" id="dossier_pending" hidden>
@@ -819,7 +823,7 @@
         </div>
       </section>
 
-      <section id="inscrits" class="panel" data-perm="pp.inscrits">
+      <section id="inscrits" class="panel" data-perm="pp.inscrits" hidden>
         <div class="panel_header">
           <h2><i class="bi bi-people"></i> Inscrits</h2>
           <span class="dossier_pending" id="inscrit_pending" hidden>
@@ -972,7 +976,7 @@
         </div>
       </section>
 
-      <section id="classes" class="panel" data-perm="pp.classes">
+      <section id="classes" class="panel" data-perm="pp.classes" hidden>
         <div class="panel_header">
           <h2><i class="bi bi-book"></i> Classes et actions modulaires</h2>
           <span class="panel_header_actions">
@@ -1013,6 +1017,18 @@
           <i class="bi bi-inbox"></i>Aucune classe ni module enregistré.
         </div>
       </section>
+
+      <!-- Section demandée par l'ancre (liens d'index.html) : affichée tout de suite,
+           sans passer par "Demandes". -->
+      <script>
+        (function () {
+          let id = window.location.hash.slice(1) || "demandes";
+          if (window.URSPerm) id = URSPerm.sectionPPAutorisee(id);
+          const sections = Array.from(document.querySelectorAll("main.app_content > section.panel"));
+          if (!sections.some((s) => s.id === id)) return;
+          sections.forEach((s) => { s.hidden = s.id !== id; });
+        })();
+      </script>
 
       <!-- MODALE UNIQUE "NOUVELLE CLASSE" (bouton unique) : le select de
            l'en-tête (classe_type_formation) choisit le type, "----" par
@@ -4234,7 +4250,8 @@ async function ouvrirEditionClasse(fileId) {
     editingFileId = fileId;
     editingConstantesHeures = {
       heuresTutoratEtudiant: c.heuresTutoratEtudiant,
-      heuresRegEtudiant: c.heuresRegEtudiant
+      heuresRegEtudiant: c.heuresRegEtudiant,
+      tutorat3h: c.tutorat3h === true
     };
     editingExtraData = {
       matieres: data.matieres || [],
