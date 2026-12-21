@@ -660,13 +660,15 @@
     <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">PP · Promotion professionnelle</span>
-      <h1 class="page_title">Formation à distance</h1>
+      <div class="page_title_row">
+        <h1 class="page_title">Formation à distance</h1>
+        <span class="navbar_alert" id="navbar_alert_save" hidden>
+          <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
+        </span>
+      </div>
     </div>
     <div class="navbar_status" id="navbar_status">
       <span class="spinner spinner_sm navbar_load" id="navbar_loading" hidden role="status" aria-label="Chargement"></span>
-      <span class="navbar_alert" id="navbar_alert_save" hidden>
-        <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
-      </span>
     </div>
     <div class="navbar_actions">
       <div class="navbar_actions_col">
@@ -681,7 +683,7 @@
             <i class="bi bi-pencil-square"></i> Editer
           </button>
           <button type="button" class="btn_success" id="class_btn_enregistrer">
-            <i class="bi bi-check-lg"></i> Enregistrer
+            <i class="bi bi-floppy"></i> Enregistrer
           </button>
           <button type="button" class="btn_info" id="class_btn_imprimer">
             <i class="bi bi-printer"></i> Imprimer
@@ -877,7 +879,7 @@
               <button type="button" class="btn_info" id="classe_fiche_btn_frais">
                 <i class="bi bi-cash-coin"></i> Coordination
               </button>
-              <button type="submit" class="btn_success" id="classe_fiche_btn_enregistrer"><i class="bi bi-check-lg"></i> Enregistrer</button>
+              <button type="submit" class="btn_success" id="classe_fiche_btn_enregistrer"><i class="bi bi-check-lg"></i> Valider</button>
             </div>
           </form>
         </div>
@@ -945,7 +947,7 @@
                 <button type="button" class="btn_danger" id="etudiant_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -1124,7 +1126,7 @@
                 </label>
               </div>
               <div class="matiere_form_actions">
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -1238,7 +1240,7 @@
                 <button type="button" class="btn_danger" id="intervenant_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -1397,7 +1399,7 @@
                 <button type="button" class="btn_danger" id="matiere_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success" id="matiere_submit_btn" data-edit-only><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success" id="matiere_submit_btn" data-edit-only><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -1480,7 +1482,7 @@
               <button type="button" class="btn_danger" id="tut_week_btn_supprimer" hidden>
                 <i class="bi bi-trash3"></i> Supprimer la semaine
               </button>
-              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
             </div>
           </form>
         </div>
@@ -1572,7 +1574,7 @@
               <button type="button" class="btn_danger" id="reg_week_btn_supprimer" hidden>
                 <i class="bi bi-trash3"></i> Supprimer la semaine
               </button>
-              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
             </div>
           </form>
         </div>
@@ -1609,7 +1611,7 @@
               <button type="button" class="btn_danger" id="exam_btn_supprimer" hidden>
                 <i class="bi bi-trash3"></i> Supprimer l'examen
               </button>
-              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+              <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
             </div>
           </form>
         </div>
