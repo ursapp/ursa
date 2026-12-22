@@ -50,7 +50,8 @@
     }
 
     .pl_form_grid input,
-    .pl_form_grid select {
+    .pl_form_grid select,
+    .pl_form_grid textarea {
       font-family: inherit;
       font-size: var(--fs_base);
       padding: var(--space_2) var(--space_3);
@@ -88,9 +89,11 @@
     .pl_form_grid_3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .pl_form_grid .pl_grid_newrow { grid-column-start: 1; } /* "retour chariot" : démarre une nouvelle ligne */
     #pl_modal_editer .modal_dialog { max-width: 760px; }
+    .pl_form_grid textarea { resize: none; line-height: 1.4; }
 
     .pl_form_grid input:disabled,
-    .pl_form_grid input[readonly] { background: var(--color_paper); color: var(--text_secondary); cursor: not-allowed; }
+    .pl_form_grid input[readonly],
+    .pl_form_grid textarea[readonly] { background: var(--color_paper); color: var(--text_secondary); cursor: not-allowed; }
 
     .pl_montant_note {
       display: block;
@@ -98,7 +101,16 @@
       font-size: var(--fs_xs);
       color: var(--text_secondary);
     }
-    .pl_formateur_actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+    .pl_formateur_ligne { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space_4); }
+    .pl_formateur_ligne label { flex: 1 1 140px; min-width: 0; }
+    .pl_formateur_ligne button { flex: 0 0 auto; }
+    #pl_planif_formateur_choix, #pl_planif_formateur_note { grid-column: 1 / -1; }
+    #pl_modal_planif .modal_dialog { max-width: 640px; }
+    .pl_ref_cell { display: inline-flex; align-items: center; gap: var(--space_1); }
+    .pl_ref_copy { background: none; border: 0; padding: 0 2px; cursor: pointer; color: var(--text_secondary); line-height: 1; }
+    .pl_ref_copy:hover { color: var(--color_info); }
+    .pl_ref_copy.is_copie { color: var(--color_success, #198754); }
+    .pl_formateur_choix[hidden] { display: none; }
     .pl_formateur_change { font-size: var(--fs_xs); color: var(--color_info); font-weight: 600; }
 
     .pl_montant_note.is_over_budget { color: var(--color_danger); font-weight: 600; }
@@ -185,6 +197,7 @@
     .pl_cabinet_field button { flex: 0 0 auto; }
 
     #pl_modal_cabinet_choix .modal_dialog { max-width: 640px; }
+    #pl_modal_cabinet_choix .modal_header .btn_ghost { margin-left: auto; margin-right: var(--space_3); }
     #pl_cabinet_choix_table tbody tr { cursor: pointer; }
     #pl_cabinet_choix_table tbody tr:hover { background: var(--color_paper); }
 
@@ -199,6 +212,7 @@
     #pl_cab_form .coord_group { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
     #pl_cab_form label, #pl_cab_form .ese_form_field_wide { display: flex; flex-direction: column; gap: var(--space_1); font-size: var(--fs_sm); color: var(--text_secondary); }
     #pl_cab_form .ese_form_field_wide { grid-column: 1 / -1; }
+    #pl_realisation_table td.pl_cell_a_remplir { background: color-mix(in srgb, var(--color_notify) 28%, var(--color_paper_raised)); }
     #pl_cab_form input { font-family: inherit; font-size: var(--fs_base); padding: var(--space_2) var(--space_3); border: 1px solid var(--border_soft); border-radius: var(--radius_sm); background: var(--color_paper_raised); color: var(--text_primary); }
     #pl_cab_form input:focus { outline: 2px solid var(--color_teal_light); outline-offset: 1px; }
     #pl_cab_form .ese_form_actions { display: flex; justify-content: center; margin-top: var(--space_4); }
@@ -210,6 +224,26 @@
     .pl_cab_cell { display: inline-flex; align-items: center; gap: var(--space_1); }
     .pl_cab_icone.is_absent { color: var(--color_warning, #b45309); }
 
+    /* En-têtes regroupés sur deux lignes (même rendu que Formation continue de bilan.html). */
+    #pl_actions_table thead th[colspan], #pl_realisation_table thead th[colspan] { border-bottom: 1px solid var(--border_soft); }
+
+    /* Ligne de l'action demandée depuis le Suivi (plan.html?dti=…&ref=…) : clignote quelques secondes. */
+    #pl_realisation_table tr.pl_ligne_cible td { animation: pl_clignote 0.8s ease-in-out 5; }
+    @keyframes pl_clignote { 50% { background: color-mix(in srgb, var(--color_seal) 45%, var(--color_paper_raised)); } }
+    @media (prefers-reduced-motion: reduce) {
+      #pl_realisation_table tr.pl_ligne_cible td { animation: none; background: color-mix(in srgb, var(--color_seal) 45%, var(--color_paper_raised)); }
+    }
+
+    /* Séances de la journée (modale "Ajouter une planification"). */
+    .pl_seance_input { font-variant-numeric: tabular-nums; text-align: center; letter-spacing: .5px; }
+    .pl_seance_input.is_invalid { outline: 2px solid var(--color_danger); outline-offset: 1px; }
+    .pl_seances_ligne { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space_2); }
+    .pl_seances_ligne input { width: 100%; min-width: 0; box-sizing: border-box; }
+    .pl_seances_ligne input[readonly] { opacity: .7; cursor: default; }
+    #pl_planif_seances_note { grid-column: 1 / -1; }
+    #pl_planif_seances_note:empty, #pl_planif_formateur_note:empty { display: none; }
+    .pl_horaire_cell { white-space: pre-line; }
+
   </style>
   <script src="js/session.js"></script>
   <script src="js/permissions.js"></script>
@@ -217,15 +251,18 @@
 <body data-no-dirty>
 
   <header class="navbar navbar_metier">
+    <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">DTI · Droits de tirage individuels</span>
-      <h1 class="page_title">Plan <span data-field="entreprise">----</span></h1>
+      <div class="page_title_row">
+        <h1 class="page_title">Plan <span data-field="entreprise">----</span></h1>
+        <span class="navbar_alert" id="navbar_alert_save" hidden>
+          <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
+        </span>
+      </div>
     </div>
     <div class="navbar_status" id="navbar_status">
       <span class="spinner spinner_sm navbar_load" id="navbar_loading" role="status" aria-label="Chargement"></span>
-      <span class="navbar_alert" id="navbar_alert_save" hidden>
-        <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
-      </span>
     </div>
     <div class="navbar_actions">
       <div class="navbar_actions_col">
@@ -240,7 +277,7 @@
             <i class="bi bi-pencil-square"></i> Editer
           </button>
           <button type="button" class="btn_success" id="pl_btn_enregistrer">
-            <i class="bi bi-check-lg"></i> Enregistrer
+            <i class="bi bi-floppy"></i> Enregistrer
           </button>
           <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
             <i class="bi bi-box-arrow-right"></i>
@@ -284,12 +321,25 @@
       </div>
       <table class="data_table" id="pl_actions_table">
         <thead>
-          <tr>
-            <th>Réf</th><th>Thème</th><th>Bénéficiaires H</th><th>Bénéficiaires F</th>
-            <th>S-mode</th><th>Durée Hr</th><th>Durée Jr</th><th>Montant agrée</th>
-            <th>Date planification</th><th>Date Confirmation</th><th>Actions</th>
-          </tr>
-        </thead>
+            <tr>
+              <th rowspan="2">Réf</th>
+              <th rowspan="2">Thème</th>
+              <th colspan="2">Bénéficiaires</th>
+              <th rowspan="2">S-mode</th>
+              <th colspan="2">Durée</th>
+              <th rowspan="2">Montant agrée</th>
+              <th colspan="2">Date</th>
+              <th rowspan="2">Actions</th>
+            </tr>
+            <tr>
+              <th>Hommes</th>
+              <th>Femmes</th>
+              <th>Heures</th>
+              <th>Jours</th>
+              <th>Planification</th>
+              <th>Confirmation</th>
+            </tr>
+          </thead>
         <tbody></tbody>
       </table>
       <div class="empty_state" id="pl_actions_empty" hidden>
@@ -307,12 +357,27 @@
       </div>
       <table class="data_table" id="pl_realisation_table">
         <thead>
-          <tr>
-            <th>Réf</th><th>Cabinet</th><th>Date Début</th><th>Date fin</th><th>Horaire</th>
-            <th>Lieu</th><th>Formateur</th><th>CIN formateur</th><th>Date Contrôle</th>
-            <th>Chargé du contrôle</th><th>Agréés</th><th>Agréés suivi</th><th>Actions</th>
-          </tr>
-        </thead>
+            <tr>
+              <th rowspan="2">Réf</th>
+              <th rowspan="2">Cabinet</th>
+              <th rowspan="2">Date Début</th>
+              <th rowspan="2">Date fin</th>
+              <th rowspan="2">Horaire</th>
+              <th rowspan="2">Lieu</th>
+              <th colspan="2">Formateur</th>
+              <th colspan="2">Contrôle</th>
+              <th colspan="2">Bénéficiaires</th>
+              <th rowspan="2">Actions</th>
+            </tr>
+            <tr>
+              <th>Nom</th>
+              <th>CIN</th>
+              <th>Date</th>
+              <th>Chargé</th>
+              <th>Agréés</th>
+              <th>Suivis</th>
+            </tr>
+          </thead>
         <tbody></tbody>
       </table>
       <div class="empty_state" id="pl_realisation_empty" hidden>
@@ -369,6 +434,9 @@
           <label>Date de la demande
             <input type="date" id="pl_nouveau_plan_date" />
           </label>
+          <label>N° arrivée demande
+            <input type="text" id="pl_nouveau_plan_num_arrivee" />
+          </label>
           <label>N° plan UR
             <input type="text" id="pl_nouveau_plan_num" placeholder="Numéro de plan (UR)" />
           </label>
@@ -378,7 +446,7 @@
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_nouveau_plan_btn_enregistrer"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_nouveau_plan_btn_enregistrer"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -412,6 +480,12 @@
             </label>
             <label><span id="pl_lbl_editer_num_ese">N° plan Ese</span>
               <input type="text" id="pl_editer_num_ese" />
+            </label>
+            <label class="pl_pop_cible" style="grid-column: 1 / -1" hidden>Population cible (arabe)
+              <input type="text" id="pl_editer_pop_ar" dir="rtl" lang="ar" />
+            </label>
+            <label class="pl_pop_cible" style="grid-column: 1 / -1" hidden>Population cible (français)
+              <input type="text" id="pl_editer_pop_fr" dir="ltr" lang="fr" />
             </label>
             <label>Mail
               <input type="email" id="pl_editer_mail" placeholder="adresse@entreprise.tn" />
@@ -523,7 +597,7 @@
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_editer_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_editer_btn_valider"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -570,7 +644,7 @@
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_action_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_action_btn_valider"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -608,7 +682,7 @@
             <div class="pl_jours_liste" id="pl_real_jours_liste"></div>
           </div>
           <label>Horaire
-            <input type="text" id="pl_real_horaire" />
+            <textarea id="pl_real_horaire" rows="2"></textarea>
           </label>
           <label>Lieu
             <input type="text" id="pl_real_lieu" />
@@ -634,7 +708,7 @@
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_real_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_real_btn_valider"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -648,6 +722,9 @@
     <div class="modal_dialog">
       <div class="modal_header">
         <h3>Choisir un cabinet</h3>
+        <button type="button" class="btn_ghost" id="pl_cabinet_choix_btn_ajouter" title="Ajouter un cabinet à la base">
+          <i class="bi bi-plus-lg"></i> Ajouter
+        </button>
         <button type="button" class="modal_close" data-close-modal="pl_modal_cabinet_choix"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal_body">
@@ -735,7 +812,7 @@
             </div>
           </div>
           <div class="ese_form_actions">
-            <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+            <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
           </div>
         </form>
       </div>
@@ -778,7 +855,7 @@
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_fact_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_fact_btn_valider"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -810,28 +887,44 @@
             <span id="pl_planif_jours_titre"></span>
             <div class="pl_jours_liste" id="pl_planif_jours_liste"></div>
           </div>
+          <div class="pl_seances_ligne">
+            <label>Début séance 1
+              <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" class="pl_seance_input" id="pl_planif_s1_debut" placeholder="08:00" />
+            </label>
+            <label>Fin séance 1
+              <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" class="pl_seance_input" id="pl_planif_s1_fin" placeholder="12:00" />
+            </label>
+            <label>Début séance 2
+              <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" class="pl_seance_input" id="pl_planif_s2_debut" placeholder="13:00" />
+            </label>
+            <label>Fin séance 2
+              <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" class="pl_seance_input" id="pl_planif_s2_fin" placeholder="15:00" readonly tabindex="-1" title="Calculée : journée de 6 heures" />
+            </label>
+          </div>
+          <span class="pl_montant_note" id="pl_planif_seances_note" aria-live="polite"></span>
           <label>Horaire
-            <input type="text" id="pl_planif_horaire" />
+            <textarea id="pl_planif_horaire" rows="2" readonly title="Rempli à partir des heures des séances"></textarea>
           </label>
           <label>Lieu
             <input type="text" id="pl_planif_lieu" />
           </label>
-          <label>Formateur
-            <input type="text" id="pl_planif_formateur" disabled />
-            <span class="pl_formateur_change" id="pl_planif_formateur_note" aria-live="polite"></span>
-          </label>
-          <label>CIN formateur
-            <input type="text" id="pl_planif_cin" disabled />
-          </label>
-          <div class="pl_formateur_actions">
+          <div class="pl_formateur_ligne">
+            <label>Formateur
+              <input type="text" id="pl_planif_formateur" disabled />
+            </label>
+            <label>CIN formateur
+              <input type="text" id="pl_planif_cin" disabled />
+            </label>
             <button type="button" class="btn_info" id="pl_planif_btn_changer_formateur">
               <i class="bi bi-person-gear"></i> Changer de formateur
             </button>
           </div>
+          <select id="pl_planif_formateur_choix" class="pl_formateur_choix" aria-label="Autre formateur du plan" hidden></select>
+          <span class="pl_formateur_change" id="pl_planif_formateur_note" aria-live="polite"></span>
         </div>
       </div>
       <div class="dti_editer_footer">
-        <button type="button" class="btn_success" id="pl_planif_btn_valider"><i class="bi bi-check-lg"></i> Enregistrer</button>
+        <button type="button" class="btn_success" id="pl_planif_btn_valider"><i class="bi bi-check-lg"></i> Valider</button>
       </div>
     </div>
   </div>
@@ -875,6 +968,10 @@ function appliquerLibellesType() {
   set("pl_lbl_actions", "Thèmes");
   set("pl_titre_actions", "Thèmes de formation");
   set("pl_lbl_editer_num_ese", "N° plan Partenaire");
+  document.querySelectorAll(".pl_pop_cible").forEach((el) => { el.hidden = false; });
+  [["pl_actions_empty", "enregistré"], ["pl_realisation_empty", "à réaliser"], ["pl_facturation_empty", "à facturer"]].forEach(([id, t]) => {
+    const el = document.getElementById(id); if (el) el.innerHTML = `<i class="bi bi-inbox"></i>Aucun thème ${t} pour ce plan.`;
+  });
   // Un plan DTC n'est pas lié à un calcul FI : ni montant agréé saisi (somme des thèmes), ni régime horaire à rafraîchir.
   ["pl_lbl_editer_montant", "pl_lbl_editer_regime"].forEach((id) => {
     const el = document.getElementById(id); if (el) { el.hidden = true; el.style.display = "none"; }
@@ -954,7 +1051,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("pl_planif_btn_valider")?.addEventListener("click", validerPlanif);
   ["pl_planif_date_debut", "pl_planif_date_fin"].forEach((id) => document.getElementById(id)?.addEventListener("input", () => majJours(PL_JOURS.planif)));
   ["pl_real_date_debut", "pl_real_date_fin"].forEach((id) => document.getElementById(id)?.addEventListener("input", () => majJours(PL_JOURS.real)));
+  wireSeancesPlanif();
   document.getElementById("pl_planif_btn_changer_formateur")?.addEventListener("click", changerFormateurPlanif);
+  document.getElementById("pl_planif_formateur_choix")?.addEventListener("change", choisirFormateurPlanif);
   document.getElementById("pl_planif_formateur")?.addEventListener("input", majNoteFormateurPlanif);
   document.getElementById("pl_planif_cin")?.addEventListener("input", majNoteFormateurPlanif);
   document.getElementById("pl_btn_import_excel")?.addEventListener("click", () => document.getElementById("pl_import_file")?.click());
@@ -967,6 +1066,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     setVal("pl_real_cabinet_matricule", "");
   });
   document.getElementById("pl_cabinet_choix_search")?.addEventListener("input", (e) => renderCabinetChoixTable(e.target.value));
+  document.getElementById("pl_cabinet_choix_btn_ajouter")?.addEventListener("click", () => {
+    plFicheActionIndex = null;
+    ouvrirFicheCabinet("");          // fiche vide (création dans la base)
+    plFicheDepuisChoix = true;       // après enregistrement : le cabinet créé est appliqué comme une sélection
+  });
   document.querySelectorAll('input[name="pl_cabinet_propager_mode"]').forEach((r) =>
     r.addEventListener("change", majAffichagePropagerListe)
   );
@@ -992,6 +1096,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     if (id) {
       await chargerPlanExistant(id);
+      montrerActionDemandee(params.get("ref"));
     } else if (calculId) {
       await demarrerNouveauPlan(calculId, eseParam);
     }
@@ -1098,6 +1203,7 @@ async function demarrerNouveauPlan(calculId, eseParam) {
 function ouvrirModalNouveauPlan() {
   document.getElementById("pl_nouveau_plan_entreprise").value = planPendingCalcul?.entreprise || "";
   document.getElementById("pl_nouveau_plan_date").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("pl_nouveau_plan_num_arrivee").value = "";
   document.getElementById("pl_nouveau_plan_num").value = "";
   document.getElementById("pl_nouveau_plan_num_ese").value = "";
   openFormModal("pl_modal_nouveau_plan");
@@ -1109,6 +1215,7 @@ async function enregistrerNouveauPlan() {
   const plan = {
     ...planPendingCalcul,
     date: document.getElementById("pl_nouveau_plan_date").value,
+    numArriveeDemande: document.getElementById("pl_nouveau_plan_num_arrivee").value.trim(),
     numPlan: document.getElementById("pl_nouveau_plan_num").value.trim(),
     numPlanEse: document.getElementById("pl_nouveau_plan_num_ese").value.trim(),
     etat: "Demandé",
@@ -1158,7 +1265,7 @@ function afficherPlan() {
     document.title = `${titre} — URSAPP`;
   }
   document.querySelector('[data-field="matricule"]').textContent = planWorking.matricule || "----";
-  document.querySelector('[data-field="date"]').textContent = planWorking.date || "----";
+  document.querySelector('[data-field="date"]').textContent = plAffDate(planWorking.date) || "----";
   document.querySelector('[data-field="numPlan"]').textContent = planWorking.numPlan || "----";
   document.querySelector('[data-field="montant"]').textContent = planWorking.montant ? formatMontant(planWorking.montant) : "----";
   document.querySelector('[data-field="etat"]').innerHTML = `<span class="dti_etat_badge ${etatBadgeClass(planWorking.etat)}">${planWorking.etat || "Demandé"}</span>`;
@@ -1216,7 +1323,9 @@ function etatBadgeClass(etat) {
 }
 
 function parseDecimal(value) {
-  const n = Number(String(value || "").trim().replace(",", "."));
+  const t = String(value ?? "").trim().replace(",", ".");
+  if (t === "") return null; // vide = pas de valeur (et non 0)
+  const n = Number(t);
   return Number.isNaN(n) ? null : n;
 }
 
@@ -1266,6 +1375,8 @@ function ouvrirModalEditer() {
   document.getElementById("pl_editer_date").value = planWorking.date || "";
   document.getElementById("pl_editer_num").value = planWorking.numPlan || "";
   document.getElementById("pl_editer_num_ese").value = planWorking.numPlanEse || "";
+  document.getElementById("pl_editer_pop_ar").value = planWorking.popCibleAr || "";
+  document.getElementById("pl_editer_pop_fr").value = planWorking.popCibleFr || "";
   document.getElementById("pl_editer_mail").value = planWorking.mail || "";
   document.getElementById("pl_editer_etat").value = planWorking.etat || "Demandé";
   document.getElementById("pl_editer_montant").value = planWorking.montant || "";
@@ -1299,9 +1410,12 @@ function ouvrirModalEditer() {
 function verifierMontantPlafond() {
   const note = document.getElementById("pl_editer_montant_note");
   const btn = document.getElementById("pl_editer_btn_valider");
-  const budgetFi = parseDecimal(planWorking?.budgetFi);
+  const budgetFi = plafondMontant();
   const montant = parseDecimal(document.getElementById("pl_editer_montant").value);
 
+  // Toujours réarmer le bouton : sans plafond (plan DTC, calcul FI sans budget),
+  // il ne doit jamais rester grisé.
+  if (btn) btn.disabled = montantBloque(montant, budgetFi);
   if (!note) return;
   if (budgetFi === null) {
     note.textContent = "";
@@ -1312,21 +1426,39 @@ function verifierMontantPlafond() {
   const depasse = montant !== null && montant > budgetFi;
   note.textContent = `Plafond : ${formatMontant(budgetFi)} (budget du calcul FI lié)`;
   note.classList.toggle("is_over_budget", depasse);
-  if (btn) btn.disabled = depasse;
+}
+
+// Plafond du montant : budget du calcul FI lié (plans DTI uniquement ; null = pas de plafond).
+function plafondMontant() {
+  if (PLAN_TYPE === "dtc") return null;
+  return parseDecimal(planWorking?.budgetFi);
+}
+
+// Le dépassement ne bloque que si le montant a été modifié : un ancien plan dont le montant
+// dépasse déjà le plafond doit pouvoir enregistrer les autres champs (n° arrivée, etc.).
+function montantBloque(montant, budgetFi) {
+  if (budgetFi === null || montant === null || montant <= budgetFi) return false;
+  return montant !== parseDecimal(planWorking?.montant);
 }
 
 function validerEditionMeta() {
-  const budgetFi = parseDecimal(planWorking.budgetFi);
+  const budgetFi = plafondMontant();
   const montant = parseDecimal(document.getElementById("pl_editer_montant").value);
-  if (budgetFi !== null && montant !== null && montant > budgetFi) {
+  if (montantBloque(montant, budgetFi)) {
     alert("Le montant ne peut pas dépasser le budget du calcul Formation initiale lié.");
     return;
   }
+
+  const avant = instantaneEditerMeta();
 
   planWorking.date = document.getElementById("pl_editer_date").value;
   planWorking.numPlan = document.getElementById("pl_editer_num").value.trim();
   planWorking.numPlanEse = document.getElementById("pl_editer_num_ese").value.trim();
   planWorking.mail = document.getElementById("pl_editer_mail").value.trim();
+  if (PLAN_TYPE === "dtc") {
+    planWorking.popCibleAr = document.getElementById("pl_editer_pop_ar").value.trim();
+    planWorking.popCibleFr = document.getElementById("pl_editer_pop_fr").value.trim();
+  }
   planWorking.etat = document.getElementById("pl_editer_etat").value;
   planWorking.montant = montant;
   planWorking.montantDemande = parseDecimal(document.getElementById("pl_editer_montant_demande").value);
@@ -1348,9 +1480,51 @@ function validerEditionMeta() {
   planWorking.dateDepotComplement = document.getElementById("pl_editer_date_depot_complement").value;
   planWorking.numArriveeDepotComplement = document.getElementById("pl_editer_num_arrivee_depot_complement").value.trim();
 
+  const modifie = instantaneEditerMeta() !== avant;
   closeModal("pl_modal_editer");
   afficherPlan();
-  marquerDonneesNonSauvegardees();
+  if (modifie) marquerDonneesNonSauvegardees();
+}
+
+// Valeurs des champs de la modale Éditer, normalisées (vide = null/undefined/"" ; "1200.000" = 1200),
+// pour ne signaler "Données à enregistrer" que si quelque chose a réellement changé.
+const PL_CHAMPS_EDITER = ["date", "numPlan", "numPlanEse", "mail", "etat", "montant", "montantDemande", "regimeHoraire",
+  "actionsDemandees", "situationTfp", "numArriveeDemande", "dateCommission", "numCommission", "numCommissionAnnee",
+  "dateLettreCommission", "numDepartLettreCommission", "numDepartLettreApprobation", "dateDepartLettreApprobation",
+  "dateDecision", "numEnvoiDecision", "dateDemandeComplement", "numDepartDemandeComplement", "dateDepotComplement",
+  "numArriveeDepotComplement", "popCibleAr", "popCibleFr"];
+function instantaneEditerMeta() {
+  const norm = (v) => {
+    if (v === null || v === undefined) return "";
+    const t = String(v).trim();
+    return /^-?\d+([.,]\d+)?$/.test(t) ? String(parseFloat(t.replace(",", "."))) : t;
+  };
+  return JSON.stringify(PL_CHAMPS_EDITER.map((k) => norm(planWorking[k])));
+}
+
+/* ---------------- Action demandée par l'URL (&ref=) ----------------
+   Accès depuis le Suivi de l'accueil : déplie Réalisation et fait clignoter la ligne.
+   L'index est gardé le temps du clignotement : le tableau peut être redessiné entre-temps
+   (chargement de la base des cabinets). */
+let plLigneCible = null;
+function montrerActionDemandee(ref) {
+  const cible = String(ref || "").trim();
+  if (!cible) return;
+  const i = (planWorking?.actions || []).findIndex((a) => String(a.ref || "").trim() === cible);
+  const section = document.querySelector('[data-section="realisation"]');
+  if (i < 0 || !section) return;
+  plLigneCible = i;
+  renderRealisationTable();
+  collapseOtherMetierSections(section);
+  expandMetierSection(section, { scroll: false });
+  // Deux rAF : la mise en page doit refléter le dépli avant de centrer la ligne.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    section.querySelector("tr.pl_ligne_cible")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }));
+  setTimeout(() => {
+    plLigneCible = null;
+    section.querySelector("tr.pl_ligne_cible")?.classList.remove("pl_ligne_cible");
+  }, 4200);
 }
 
 /* ---------------- Sections "Actions de formation" / "Réalisation" / "Facturation" ----------------
@@ -1387,18 +1561,21 @@ function renderSectionTable(key, options = {}) {
   if (actions.length === 0) {
     tbody.innerHTML = "";
     if (emptyEl) emptyEl.hidden = false;
-    if (statutEl) statutEl.textContent = (PLAN_TYPE === "dtc" && key === "actions") ? "Aucun thème" : "Aucune action";
+    if (statutEl) statutEl.textContent = PLAN_TYPE === "dtc" ? "Aucun thème" : "Aucune action";
     return;
   }
   if (emptyEl) emptyEl.hidden = true;
 
   tbody.innerHTML = actions.map((a, i) => `
-    <tr data-index="${i}">
+    <tr data-index="${i}"${key === "realisation" && i === plLigneCible ? ' class="pl_ligne_cible"' : ""}>
       ${cfg.cols.map((c) => {
         const v = a[c] ?? "";
         if (c === "theme") return `<td class="pl_theme_cell" title="${String(v).replace(/"/g, "&quot;")}">${v}</td>`;
-        if (c === "ref") return `<td title="${String(v).replace(/"/g, "&quot;")}">${refCourte(v)}</td>`;
+        if (c === "ref") return `<td title="${refComplete(v).replace(/"/g, "&quot;")}"><span class="pl_ref_cell">${refCourte(v)}${v ? `<button type="button" class="pl_ref_copy" data-copier-ref="${i}" aria-label="Copier la réf"><i class="bi bi-clipboard"></i></button>` : ""}</span></td>`;
+        if (c === "horaire") return `<td class="pl_horaire_cell">${esc(plHoraireDeuxLignes(v))}</td>`;
         if (c === "cabinet") return `<td><span class="pl_cab_cell" dir="ltr"><span dir="auto">${v}</span>${iconeCabinetPlan(v, i)}</span></td>`;
+        if (c === "agreesSuivi" && plControleAtteintSansSuivi(a)) return `<td class="pl_cell_a_remplir" title="Contrôle atteint : agréés suivi à renseigner">${v}</td>`;
+        if (c.startsWith("date")) return `<td>${plAffDate(v)}</td>`;
         return `<td>${v}</td>`;
       }).join("")}
       <td class="row_actions">
@@ -1416,6 +1593,9 @@ function renderSectionTable(key, options = {}) {
       ouvrirFicheCabinet(btn.dataset.cabinetFiche);
     });
   });
+  tbody.querySelectorAll("[data-copier-ref]").forEach((btn) => {
+    btn.addEventListener("click", () => copierRefAction(btn, refComplete(actions[Number(btn.dataset.copierRef)]?.ref)));
+  });
   tbody.querySelectorAll("[data-supprimer-action]").forEach((btn) => {
     btn.addEventListener("click", () => supprimerAction(Number(btn.dataset.supprimerAction)));
   });
@@ -1430,8 +1610,51 @@ function refCourte(ref) {
   return t.slice(t.lastIndexOf("/") + 1);
 }
 
+/* Réf entière d'une action. DTC : a.ref est déjà complète. DTI : si a.ref ne contient que "AC.XXX",
+   on la préfixe de la réf du plan (PI/…/SA/AC.XXX). Affichage / copie seulement : a.ref n'est pas modifiée. */
+function refComplete(ref) {
+  const t = String(ref ?? "").trim();
+  if (!t || t.includes("/") || PLAN_TYPE !== "dti") return t;
+  const base = construireRefPlan(planWorking);
+  return base ? `${base}/${t}` : t;
+}
+
+// Copie la réf entière (pas l'abréviation) dans le presse-papiers ; l'icône vire au coche 1,2 s.
+async function copierRefAction(btn, ref) {
+  const texte = String(ref ?? "");
+  if (!texte) return;
+  try {
+    await navigator.clipboard.writeText(texte);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = texte;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch { /* ignoré */ }
+    ta.remove();
+  }
+  const ic = btn.querySelector("i");
+  btn.classList.add("is_copie");
+  if (ic) ic.className = "bi bi-clipboard-check";
+  setTimeout(() => {
+    btn.classList.remove("is_copie");
+    if (ic) ic.className = "bi bi-clipboard";
+  }, 1200);
+}
+
 /* Pluriel automatique : "s" dès que n > 1. */
 function plurielS(n) { return n > 1 ? "s" : ""; }
+
+/* Jour du contrôle atteint (ou dépassé) et "Agréés suivi" encore vide -> cellule surlignée jusqu'à saisie. */
+function plControleAtteintSansSuivi(a) {
+  const dc = String(a?.dateControle ?? "").trim();
+  if (!dc || celluleRemplie(a.agreesSuivi)) return false;
+  const t = new Date();
+  const auj = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  return dc <= auj;
+}
 
 /* Une cellule est "remplie" dès qu'elle contient une valeur, y compris 0. */
 function celluleRemplie(v) { return String(v ?? "").trim() !== ""; }
@@ -1443,6 +1666,11 @@ function renderActionsTable() {
   });
 }
 
+/* Mots des statuts : "thème" (masculin) pour un plan DTC, "action" (féminin) pour un plan DTI. */
+function plMotsStatut() {
+  return PLAN_TYPE === "dtc" ? { nom: "thème", aucun: "Aucun", e: "" } : { nom: "action", aucun: "Aucune", e: "e" };
+}
+
 /* Réalisation : une action est "planifiée" dès que sa date de planification
    est remplie (la confirmation vient après) ; chaque cellule "Agréés suivi"
    remplie (même avec 0) compte pour une action réalisée. */
@@ -1450,12 +1678,14 @@ function renderRealisationTable() {
   renderSectionTable("realisation", {
     statut: (actions) => {
       const planifiees = actions.filter((a) => celluleRemplie(a.datePlanif)).length;
-      const realisees = actions.filter((a) => celluleRemplie(a.agreesSuivi)).length;
-      if (planifiees === 0) return "Aucune action planifiée";
-      const txtPlanif = `<strong>${planifiees}</strong> action${plurielS(planifiees)} planifiée${plurielS(planifiees)}`;
+      const realisees = actions.filter((a) => celluleRemplie(a.datePlanif) && celluleRemplie(a.agreesSuivi)).length;
+      const { nom, aucun, e } = plMotsStatut();
+      if (planifiees === 0) return `${aucun} ${nom} planifié${e}`;
+      const txtPlanif = `<strong>${planifiees}</strong> ${nom}${plurielS(planifiees)} planifié${e}${plurielS(planifiees)}`;
+      if (realisees === planifiees) return `${txtPlanif} et réalisé${e}${plurielS(realisees)}`;
       return realisees > 0
-        ? `${txtPlanif} et <strong>${realisees}</strong> action${plurielS(realisees)} réalisée${plurielS(realisees)}`
-        : `${txtPlanif} et aucune action réalisée`;
+        ? `${txtPlanif} dont <strong>${realisees}</strong> réalisé${e}${plurielS(realisees)}`
+        : `${txtPlanif} sans réalisation`;
     }
   });
 }
@@ -1467,9 +1697,10 @@ function renderFacturationTable() {
     statut: (actions) => {
       const facturees = actions.filter((a) => celluleRemplie(a.dateFacturation)).length;
       const transferees = actions.filter((a) => celluleRemplie(a.dateTransfert)).length;
+      const { nom, aucun, e } = plMotsStatut();
       return facturees > 0
-        ? `<strong>${facturees}</strong> action${plurielS(facturees)} facturée${plurielS(facturees)} — <strong>${transferees}</strong> transférée${plurielS(transferees)}`
-        : "Aucune action facturée";
+        ? `<strong>${facturees}</strong> ${nom}${plurielS(facturees)} facturé${e}${plurielS(facturees)} — <strong>${transferees}</strong> transféré${e}${plurielS(transferees)}`
+        : `${aucun} ${nom} facturé${e}`;
     }
   });
 }
@@ -1540,6 +1771,12 @@ const PL_IMPORT_MAP_NORM = (() => {
 function plNormEntete(h) {
   // minuscules, sans accents, sans suffixe "_1" ajouté par Excel aux en-têtes répétés
   return plSansAccents(String(h ?? "").replace(/\s+/g, " ").trim().toLowerCase()).replace(/_\d+$/, "");
+}
+
+// AAAA-MM-JJ -> JJ/MM/AAAA (affichage seulement ; les données restent en AAAA-MM-JJ).
+function plAffDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? "").trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : v;
 }
 
 const plPad2 = (n) => String(n).padStart(2, "0");
@@ -1727,6 +1964,7 @@ function remplirPlanifDepuisAction(index) {
   setVal("pl_planif_lieu", a.lieu);
   setVal("pl_planif_formateur", a.formateur);
   setVal("pl_planif_cin", a.cinFormateur);
+  chargerSeancesPlanif(a.horaire);
   verrouillerFormateurPlanif(true);
   PL_JOURS.planif.choisis = new Set(plJoursDepuisHoraire(a.horaire));
   majJours(PL_JOURS.planif);
@@ -1747,7 +1985,7 @@ const PL_RE_PREFIXE_JOURS = new RegExp(`^Les ${PL_RE_JOUR}(?:(?:, | et )${PL_RE_
 function plIsoVersFr(iso) { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; }
 function plFrVersIso(fr) { const [d, m, y] = fr.split("/"); return `${y}-${m}-${d}`; }
 function plJoursDepuisHoraire(h) {
-  const m = String(h || "").match(PL_RE_PREFIXE_JOURS);
+  const m = plHoraireUneLigne(h).match(PL_RE_PREFIXE_JOURS);
   if (!m) return [];
   const jetons = m[0].slice(4, -3).split(/, | et /);     // ex. ["07", "08", "12/12/2026"]
   let mois = "", annee = "";
@@ -1757,7 +1995,10 @@ function plJoursDepuisHoraire(h) {
     return `${annee}-${mois}-${j}`;
   }).reverse();
 }
-function plHoraireSansJours(h) { return String(h || "").replace(PL_RE_PREFIXE_JOURS, ""); }
+function plHoraireSansJours(h) { return plHoraireUneLigne(h).replace(PL_RE_PREFIXE_JOURS, ""); }
+/* L'horaire est enregistré sur une seule ligne ; le retour à la ligne après les jours ne sert qu'à l'affichage. */
+function plHoraireUneLigne(h) { return String(h || "").replace(/\s*\r?\n\s*/g, " ").trim(); }
+function plHoraireDeuxLignes(h) { return plHoraireUneLigne(h).replace(PL_RE_PREFIXE_JOURS, (m) => `${m.trimEnd()}\n`); }
 // "07, 08 et 12/12/2026" : le mois (et l'année) ne sont écrits que lorsqu'ils changent au jour suivant.
 function plListeJoursFr(isos) {
   const fr = isos.map((iso, i) => {
@@ -1828,7 +2069,120 @@ function majJours(ctx) {
   }));
   // Préfixe de l'horaire : tous les jours de formation, dès que la sélection est complète.
   const jours = complet ? [...info.fixes, ...ctx.choisis].sort() : [];
-  setVal(ctx.horaire, jours.length ? `Les ${plListeJoursFr(jours)} : ${base}` : base);
+  setVal(ctx.horaire, jours.length ? `Les ${plListeJoursFr(jours)} :\n${base}` : base);
+}
+
+/* ---- Séances d'une journée de formation ----
+   Une journée compte 2 séances et dure 6 h ; une séance ne dépasse pas 4 h.
+   La fin de la séance 2 est calculée. Le champ Horaire est composé à partir des heures
+   ("De 08:00 à 12:00 et de 13:00 à 15:00") ;
+   la saisie des heures reprend celle de class.html (masque HH:MM, flèches ↑/↓). */
+const PL_SEANCE_MAX_MIN = 4 * 60;
+const PL_JOURNEE_MIN = 6 * 60;
+
+function plMinutes(t) {
+  const m = /^(\d{2}):(\d{2})$/.exec(t || "");
+  return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+}
+function plHeureNormalisee(v) {
+  const m = /^(\d{1,2}):?(\d{2})?$/.exec(String(v || "").trim());
+  if (!m) return "";
+  const t = `${m[1].padStart(2, "0")}:${m[2] || "00"}`;
+  return plMinutes(t) === null ? "" : t;
+}
+const plHeureDeMinutes = (n) => `${plPad2(Math.floor(n / 60))}:${plPad2(n % 60)}`;
+
+// Fin de la séance 2 = début de la séance 2 + le reste des 6 h après la séance 1.
+function calculerFinSeance2() {
+  const [d1, f1, d2] = ["s1_debut", "s1_fin", "s2_debut"].map((c) => plMinutes(plHeureNormalisee(val(`pl_planif_${c}`))));
+  const duree1 = d1 !== null && f1 !== null ? f1 - d1 : 0;
+  const fin = d2 !== null && duree1 >= PL_JOURNEE_MIN - PL_SEANCE_MAX_MIN && duree1 <= PL_SEANCE_MAX_MIN
+    ? d2 + PL_JOURNEE_MIN - duree1 : null;
+  setVal("pl_planif_s2_fin", fin !== null && fin < 24 * 60 ? plHeureDeMinutes(fin) : "");
+}
+
+// Heures saisies -> {seances: [[debut, fin] en minutes], erreur, saisie}
+function lireSeancesPlanif() {
+  const [d1, f1, d2, f2] = ["s1_debut", "s1_fin", "s2_debut", "s2_fin"].map((c) => plMinutes(plHeureNormalisee(val(`pl_planif_${c}`))));
+  const saisie = ["s1_debut", "s1_fin", "s2_debut"].some((c) => val(`pl_planif_${c}`).trim() !== "");
+  const seances = [];
+  let erreur = "";
+  if (d1 !== null && f1 !== null && f1 > d1) seances.push([d1, f1]);
+  if (d2 !== null && f2 !== null && f2 > d2) seances.push([d2, f2]);
+
+  if (!saisie) erreur = "";
+  else if (d1 === null || f1 === null) erreur = "Séance 1 : indiquez une heure de début et une heure de fin valides.";
+  else if (f1 <= d1) erreur = "Séance 1 : la fin doit être après le début.";
+  else if (f1 - d1 > PL_SEANCE_MAX_MIN) erreur = "Séance 1 : 4 heures au maximum.";
+  else if (f1 - d1 < PL_JOURNEE_MIN - PL_SEANCE_MAX_MIN) erreur = "Séance 1 : 2 heures au minimum (la séance 2 ne dépasse pas 4 heures).";
+  else if (d2 === null) erreur = "Séance 2 : indiquez l'heure de début.";
+  else if (d2 < f1) erreur = "La séance 2 doit commencer après la fin de la séance 1.";
+  else if (f2 === null) erreur = "Séance 2 : la journée de 6 heures dépasse minuit.";
+  return { seances, erreur, saisie };
+}
+
+const plTexteSeances = (seances) =>
+  seances.map(([d, f], i) => `${i ? "de" : "De"} ${plHeureDeMinutes(d)} à ${plHeureDeMinutes(f)}`).join(" et ");
+
+function majNoteSeances(info) {
+  const note = document.getElementById("pl_planif_seances_note");
+  note.textContent = info.erreur;
+  note.classList.toggle("is_over_budget", !!info.erreur);
+}
+
+// Heures modifiées : recompose l'horaire (les jours choisis restent en préfixe, voir majJours).
+function majSeancesPlanif() {
+  calculerFinSeance2();
+  const info = lireSeancesPlanif();
+  majNoteSeances(info);
+  setVal("pl_planif_horaire", plTexteSeances(info.seances));
+  majJours(PL_JOURS.planif);
+}
+
+// Ouverture : relit les heures d'un horaire existant ("8h-14h", "08:30 à 12:30"…).
+// Un horaire non reconnu reste affiché tel quel tant qu'aucune heure n'est saisie.
+function chargerSeancesPlanif(horaire) {
+  const re = /(\d{1,2})\s*[hH:]\s*(\d{2})?\s*(?:-|–|à)\s*(\d{1,2})\s*[hH:]\s*(\d{2})?/g;
+  const trouvees = [...plHoraireSansJours(horaire).matchAll(re)].slice(0, 2);
+  [1, 2].forEach((n) => {
+    const m = trouvees[n - 1];
+    setVal(`pl_planif_s${n}_debut`, m ? plHeureNormalisee(`${m[1]}:${m[2] || "00"}`) : "");
+    setVal(`pl_planif_s${n}_fin`, m ? plHeureNormalisee(`${m[3]}:${m[4] || "00"}`) : "");
+  });
+  document.querySelectorAll("#pl_modal_planif .pl_seance_input").forEach((i) => i.classList.remove("is_invalid"));
+  calculerFinSeance2();
+  const info = lireSeancesPlanif();
+  majNoteSeances(info);
+  // Ancien format valide ("8h-12h et 13h-15h") : réécrit au nouveau format.
+  if (info.saisie && !info.erreur) setVal("pl_planif_horaire", plTexteSeances(info.seances));
+}
+
+function wireSeancesPlanif() {
+  document.querySelectorAll("#pl_modal_planif .pl_seance_input:not([readonly])").forEach((input) => {
+    input.addEventListener("input", () => {
+      const chiffres = input.value.replace(/\D/g, "").slice(0, 4);
+      input.value = chiffres.length >= 3 ? `${chiffres.slice(0, 2)}:${chiffres.slice(2)}` : chiffres;
+      input.classList.remove("is_invalid");
+      // Recompose dès que l'heure est complète ou effacée.
+      if (chiffres.length === 4 || !chiffres) majSeancesPlanif();
+    });
+    input.addEventListener("blur", () => {
+      if (!input.value) return;
+      const t = plHeureNormalisee(input.value);
+      input.classList.toggle("is_invalid", !t);
+      if (t) input.value = t;
+      majSeancesPlanif();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const pas = (e.shiftKey ? 60 : 15) * (e.key === "ArrowUp" ? 1 : -1);
+      const actuel = plMinutes(plHeureNormalisee(input.value));
+      input.value = plHeureDeMinutes(((actuel === null ? 8 * 60 : actuel) + pas + 1440) % 1440);
+      input.classList.remove("is_invalid");
+      majSeancesPlanif();
+    });
+  });
 }
 
 /* Formateur / CIN : verrouillés tant que "Changer de formateur" n'est pas cliqué. */
@@ -1837,13 +2191,44 @@ function verrouillerFormateurPlanif(verrouille) {
   document.getElementById("pl_planif_cin").disabled = verrouille;
   document.getElementById("pl_planif_btn_changer_formateur").disabled = !verrouille;
   document.getElementById("pl_planif_formateur_note").textContent = "";
+  if (verrouille) document.getElementById("pl_planif_formateur_choix").hidden = true;
 }
 
 function changerFormateurPlanif() {
   verrouillerFormateurPlanif(false);
   setVal("pl_planif_formateur", "");
   setVal("pl_planif_cin", "");
+  remplirChoixFormateurPlanif();
   document.getElementById("pl_planif_formateur").focus();
+}
+
+// Autres formateurs du plan (hors formateur actuel de l'action), sans doublon.
+function remplirChoixFormateurPlanif() {
+  const select = document.getElementById("pl_planif_formateur_choix");
+  const actions = planWorking?.actions || [];
+  const courant = actions[Number(val("pl_planif_ref"))] || {};
+  const cle = (n, c) => `${String(n || "").trim().toLowerCase()}|${String(c || "").trim().toLowerCase()}`;
+  const vus = new Set([cle(courant.formateur, courant.cinFormateur)]);
+  const autres = [];
+  actions.forEach((x) => {
+    const nom = String(x.formateur || "").trim();
+    const cin = String(x.cinFormateur || "").trim();
+    if (!nom || vus.has(cle(nom, cin))) return;
+    vus.add(cle(nom, cin));
+    autres.push({ nom, cin });
+  });
+  select.innerHTML = `<option value="">— Choisir un autre formateur du plan ou saisir —</option>` +
+    autres.map((f, i) => `<option value="${i}">${esc(f.nom)}${f.cin ? ` (${esc(f.cin)})` : ""}</option>`).join("");
+  select._formateurs = autres;
+  select.hidden = !autres.length;
+}
+
+function choisirFormateurPlanif(e) {
+  const f = e.target._formateurs?.[Number(e.target.value)];
+  if (e.target.value === "" || !f) return;
+  setVal("pl_planif_formateur", f.nom);
+  setVal("pl_planif_cin", f.cin);
+  majNoteFormateurPlanif();
 }
 
 // "Formateur changé" : nouveau nom ET CIN saisis, différents de ceux de l'action.
@@ -1869,6 +2254,13 @@ function validerPlanif() {
     return;
   }
 
+  const seances = lireSeancesPlanif();
+  if (seances.saisie && seances.erreur) {
+    majNoteSeances(seances);
+    alert(seances.erreur);
+    return;
+  }
+
   // Évite d'effacer l'ancien formateur par un changement resté incomplet.
   const enChangement = !document.getElementById("pl_planif_formateur").disabled;
   const avaitFormateur = celluleRemplie(action.formateur) || celluleRemplie(action.cinFormateur);
@@ -1882,14 +2274,19 @@ function validerPlanif() {
   const nouveau = val("pl_planif_formateur").trim();
   const origine = String(action.formateurRemplace || action.formateur || "").trim();
   const formateurRemplace = nouveau && origine.toLowerCase() !== nouveau.toLowerCase() ? origine : "";
+  // Sa CIN, pour la page de garde (Page_de_garde_action_DTI.docm).
+  const cinFormateurRemplace = formateurRemplace
+    ? String((action.formateurRemplace ? action.cinFormateurRemplace : action.cinFormateur) || "").trim()
+    : "";
 
   planWorking.actions[index] = {
     ...action,
     formateurRemplace,
+    cinFormateurRemplace,
     datePlanif: val("pl_planif_date"),
     dateDebut: val("pl_planif_date_debut"),
     dateFin: val("pl_planif_date_fin"),
-    horaire: val("pl_planif_horaire").trim(),
+    horaire: plHoraireUneLigne(val("pl_planif_horaire")),
     lieu: val("pl_planif_lieu").trim(),
     formateur: val("pl_planif_formateur").trim(),
     cinFormateur: val("pl_planif_cin").trim()
@@ -1941,7 +2338,7 @@ function validerRealisation() {
     cabinetMatricule: val("pl_real_cabinet_matricule").trim(),
     dateDebut: val("pl_real_date_debut"),
     dateFin: val("pl_real_date_fin"),
-    horaire: val("pl_real_horaire").trim(),
+    horaire: plHoraireUneLigne(val("pl_real_horaire")),
     lieu: val("pl_real_lieu").trim(),
     formateur: val("pl_real_formateur").trim(),
     cinFormateur: val("pl_real_cin").trim(),
@@ -1986,8 +2383,8 @@ function trouverCabinetBase(nom) {
 
 function iconeCabinetPlan(nom, index) {
   if (!celluleRemplie(nom) || /^[-–—\s]+$/.test(String(nom))) {
-    // Action sans cabinet : icône éditer pour saisir le cabinet (ajouté au plan et à la base).
-    return `<button type="button" class="row_action pl_cab_icone is_absent" data-cabinet-fiche="" data-cabinet-action="${index}" title="Aucun cabinet : ajouter le cabinet (plan et base)"><i class="bi bi-pencil-square"></i></button>`;
+    // Action sans cabinet : pas d'icône ; le cabinet se saisit depuis "Éditer" (modale Réalisation -> Choisir un cabinet -> Ajouter).
+    return "";
   }
   if (!plCabinetsCache) return "";
   const existe = !!trouverCabinetBase(nom);
@@ -2010,8 +2407,11 @@ async function chargerCabinetsPlanDTC() {
 
 // Index de l'action sans cabinet en cours de complétion (null = simple voir/màj de la fiche).
 let plFicheActionIndex = null;
+// Fiche ouverte via "Ajouter" de la modale "Choisir un cabinet" : le cabinet créé est appliqué à l'action en édition.
+let plFicheDepuisChoix = false;
 
 function ouvrirFicheCabinet(nom) {
+  plFicheDepuisChoix = false;
   const cab = trouverCabinetBase(nom);
   const form = document.getElementById("pl_cab_form");
   form.reset();
@@ -2056,6 +2456,17 @@ async function enregistrerFicheCabinet(e) {
     else await apiCall("createCabinet", { record });
     plCabinetsCache = await apiCall("listCabinets", {});
     closeModal("pl_modal_cabinet_fiche");
+    if (plFicheDepuisChoix) {
+      plFicheDepuisChoix = false;
+      closeModal("pl_modal_cabinet_choix");
+      cabinetChoisi = {
+        raisonSociale: (record["Raison Sociale"] || record["Arabe"] || "").trim(),
+        agrement: (record["Agrément"] || "").trim(),
+        matricule: (record["Matricule"] || "").trim()
+      };
+      ouvrirModalCabinetPropager();
+      return;
+    }
     const action = plFicheActionIndex !== null ? planWorking?.actions?.[plFicheActionIndex] : null;
     plFicheActionIndex = null;
     if (action) {
@@ -2136,6 +2547,9 @@ function selectionnerCabinetChoix(c) {
 
 /* ---------------- Modale "Appliquer le cabinet" ---------------- */
 
+// Cabinet "vide" : cellule vide ou simple tiret (placeholder "-" des imports).
+function cabinetVide(v) { return !celluleRemplie(v) || /^[-–—\s]+$/.test(String(v)); }
+
 function ouvrirModalCabinetPropager() {
   if (!cabinetChoisi) return;
   document.getElementById("pl_cabinet_propager_nom").textContent = cabinetChoisi.raisonSociale;
@@ -2143,7 +2557,7 @@ function ouvrirModalCabinetPropager() {
   const actions = planWorking?.actions || [];
   const autresVides = actions
     .map((a, i) => ({ a, i }))
-    .filter(({ a, i }) => i !== planActionEditRow && !celluleRemplie(a.cabinet));
+    .filter(({ a, i }) => i !== planActionEditRow && cabinetVide(a.cabinet));
   const toutesVides = autresVides.length === actions.length - 1;
 
   const radioToutes = document.getElementById("pl_cabinet_propager_toutes");
