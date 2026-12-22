@@ -75,6 +75,14 @@
     .matiere_form_grid label { display: flex; flex-direction: column; gap: var(--space_1); font-size: var(--fs_sm); color: var(--text_secondary); }
     .matiere_form_grid label input, .matiere_form_grid label select { font-family: inherit; font-size: var(--fs_base); padding: var(--space_1) var(--space_2); border: 1px solid var(--border_soft); border-radius: var(--radius_sm); background: var(--color_paper_raised); color: var(--text_primary); width: 100%; }
 
+    /* Liste des étudiants (modale Module) : case + nom sur une ligne */
+    .matiere_etudiants_field { display: flex; flex-direction: column; gap: var(--space_1); font-size: var(--fs_sm); color: var(--text_secondary); }
+    #encadrement_etudiants_list { max-height: 240px; }
+    #encadrement_etudiants_list label.print_check { flex-direction: row; justify-content: flex-start; gap: var(--space_2); padding: var(--space_2) var(--space_3); border-bottom: 1px solid var(--border_soft); text-align: left; }
+    #encadrement_etudiants_list label.print_check:last-child { border-bottom: 0; }
+    #encadrement_etudiants_list label.print_check input { width: auto; flex: none; margin: 0; padding: 0; }
+    #encadrement_etudiants_list p { margin: 0; padding: var(--space_2) var(--space_3); }
+
     /* Pied de modale : Supprimer toujours collé à gauche, Enregistrer
        (submit) toujours collé à droite, tout autre bouton (Inscrits,
        Coordination, etc.) reste au milieu — indépendamment de l'ordre des
@@ -101,15 +109,18 @@
 <body data-no-dirty>
 
   <header class="navbar navbar_metier">
+    <img class="navbar_logo" src="ursapp.png" alt="URSApp" />
     <div class="page_title_group">
       <span class="page_eyebrow">PP · Promotion professionnelle</span>
-      <h1 class="page_title">Projets de fin d'études</h1>
+      <div class="page_title_row">
+        <h1 class="page_title">Projets de fin d'études</h1>
+        <span class="navbar_alert" id="navbar_alert_save" hidden>
+          <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
+        </span>
+      </div>
     </div>
     <div class="navbar_status" id="navbar_status">
       <span class="spinner spinner_sm navbar_load" id="navbar_loading" hidden role="status" aria-label="Chargement"></span>
-      <span class="navbar_alert" id="navbar_alert_save" hidden>
-        <i class="bi bi-exclamation-triangle-fill"></i> Données à enregistrer !
-      </span>
     </div>
     <div class="navbar_actions">
       <div class="navbar_actions_col">
@@ -124,12 +135,12 @@
             <i class="bi bi-pencil-square"></i> Editer
           </button>
           <button type="button" class="btn_success" id="class_btn_enregistrer">
-            <i class="bi bi-check-lg"></i> Enregistrer
+            <i class="bi bi-floppy"></i> Enregistrer
           </button>
           <button type="button" class="btn_info" id="class_btn_imprimer">
             <i class="bi bi-printer"></i> Imprimer
           </button>
-          <button type="button" class="btn_real" id="class_btn_generer">
+          <button type="button" class="btn_real" id="class_btn_generer" hidden>
             <i class="bi bi-briefcase"></i> facturation
           </button>
           <button type="button" class="btn_logout_navbar" id="navbar_btn_logout" hidden title="Se déconnecter">
@@ -253,7 +264,7 @@
               <button type="button" class="btn_info" id="classe_fiche_btn_frais">
                 <i class="bi bi-cash-coin"></i> Frais de coordination
               </button>
-              <button type="submit" class="btn_success" id="classe_fiche_btn_enregistrer"><i class="bi bi-check-lg"></i> Enregistrer</button>
+              <button type="submit" class="btn_success" id="classe_fiche_btn_enregistrer"><i class="bi bi-check-lg"></i> Valider</button>
             </div>
           </form>
         </div>
@@ -317,7 +328,7 @@
                 <button type="button" class="btn_danger" id="etudiant_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -481,7 +492,7 @@
                 <button type="button" class="btn_danger" id="intervenant_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -567,9 +578,10 @@
                 <label class="matiere_nom">Module
                   <input type="text" id="encadrement_matiere" required />
                 </label>
-                <label class="matiere_enseignant_field">Étudiant(s)
+                <div class="matiere_enseignant_field matiere_etudiants_field">
+                  <span>Étudiant(s) : 2 au maximum</span>
                   <div class="inscrits_check_list" id="encadrement_etudiants_list"></div>
-                </label>
+                </div>
                 <!-- Encadrant : même système que "Enseignant" dans class.html —
                      select alimenté depuis la base "ensform" + "+ Nouveau
                      enseignant..." qui affiche l'ajout rapide ci-dessous. -->
@@ -617,7 +629,7 @@
                 <button type="button" class="btn_danger" id="encadrement_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -703,7 +715,7 @@
                 <button type="button" class="btn_danger" id="soutenance_btn_supprimer" hidden>
                   <i class="bi bi-trash3"></i> Supprimer
                 </button>
-                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <button type="submit" class="btn_success"><i class="bi bi-check-lg"></i> Valider</button>
               </div>
             </form>
           </div>
@@ -887,6 +899,10 @@
         if (fileId) {
           await chargerClasseExistante(fileId);
           majAlerteEnseignants();
+          // Comme class.html : une fois la classe (et donc son établissement)
+          // chargée, on reconstruit la liste des enseignants filtrée.
+          rafraichirSelectEncadrants();
+          remplirSelectsEnseignants();
         } else {
           renderEtudiants();
           renderFrais();
@@ -1124,10 +1140,10 @@
       });
       document.getElementById("encadrement_form")?.addEventListener("submit", onSubmitEncadrementForm);
       document.getElementById("encadrement_btn_supprimer")?.addEventListener("click", onSupprimerEncadrement);
-      // "+ Nouveau enseignant" dans le select Encadrant (même principe que class.html)
+      document.getElementById("encadrement_etudiants_list")?.addEventListener("change", limiterEtudiantsModule);
+      // "+ Nouvel enseignant" dans le select Encadrant (même principe que class.html)
       document.getElementById("encadrement_encadrant")?.addEventListener("change", (e) => {
-        const container = document.getElementById("ens_add_container");
-        if (container) container.hidden = e.target.value !== "__new__";
+        afficherAjoutEnseignant(e.target.value === "__new__");
       });
       document.getElementById("ens_new_prenom")?.addEventListener("input", (e) => {
         e.target.value = capitaliserPremiereLettre(e.target.value);
@@ -1203,28 +1219,80 @@
       }
     }
 
+    // Établissement de la classe (même valeur que le select de la fiche :
+    // Sigle, à défaut Etablissement). Sert de critère de filtre sur la colonne
+    // "Etablissement" de l'onglet "ensform" (même logique que class.html).
+    function etablissementClasse() {
+      return document.getElementById("classe_partenaire")?.value || "";
+    }
+
+    // Un enregistrement ensform appartient à l'établissement de la classe si sa
+    // colonne "Etablissement" correspond au sigle OU au nom complet du
+    // partenaire (comparaison insensible à la casse et aux espaces).
+    function ensDeLEtablissement(rec) {
+      const val = String((rec && rec["Etablissement"]) || "").trim().toLowerCase();
+      if (!val) return false;
+      const cle = etablissementClasse();
+      const partner = partenairesCache.find(p => (p["Sigle"] || p["Etablissement"]) === cle);
+      const candidats = [cle, partner && partner["Sigle"], partner && partner["Etablissement"]]
+        .map(v => String(v || "").trim().toLowerCase()).filter(Boolean);
+      return candidats.includes(val);
+    }
+
+    // Enseignants proposables : rôle voulu + établissement de la classe. Les noms
+    // déjà utilisés par la classe (encadrants des modules / soutenances) restent
+    // toujours visibles, pour ne pas faire disparaître une affectation existante
+    // dont la ligne ensform n'a pas (encore) d'établissement renseigné.
+    function ensFiltres(role, nomsConserves = []) {
+      const duRole = (ensFormCache || []).filter((e) =>
+        (e["Rôle"] || "").split(";").map(r => r.trim()).includes(role));
+      const filtres = duRole.filter((e) =>
+        ensDeLEtablissement(e) || nomsConserves.includes(nomCompletEns(e)));
+      if (filtres.length === 0 && duRole.length > 0) {
+        // Aide au diagnostic (console du navigateur, F12) : valeur attendue
+        // vs valeurs réellement présentes dans la colonne Etablissement.
+        console.warn("[pfe] Aucun enseignant pour l'établissement de la classe.",
+          { etablissementClasse: etablissementClasse(),
+            etablissementsEnsform: [...new Set(duRole.map((e) => String(e["Etablissement"] || "").trim()))] });
+      }
+      return filtres;
+    }
+
+    function encadrantsUtilises() {
+      return [...new Set([
+        ...(encadrements || []).map((x) => x.encadrant),
+        ...(soutenances || []).map((x) => x.encadrant)
+      ].filter(Boolean))];
+    }
+
+    // Select Encadrant de la modale Module (avec "+ Nouvel enseignant..." en
+    // tête, comme "matiere_enseignant" dans class.html).
+    function rafraichirSelectEncadrants(valeurActuelle) {
+      const select = document.getElementById("encadrement_encadrant");
+      if (!select) return;
+      select.innerHTML = `<option value="">----</option>` +
+        `<option value="__new__">+ Nouvel enseignant...</option>` +
+        // On exclut les intervenants dont le seul rôle est "Coordinateur"
+        // (ils ne peuvent pas être assignés comme encadrant d'un module).
+        ensFiltres("Enseignant", encadrantsUtilises())
+          .map((e) => {
+            const nom = nomCompletEns(e);
+            return `<option value="${escapeHtml(nom)}">${escapeHtml(nom)}</option>`;
+          })
+          .join("");
+      if (valeurActuelle) select.value = valeurActuelle;
+    }
+
     // Enseignants (onglet "ensform") : chargés depuis la base et alimentent
-    // directement le select Encadrant (avec "+ Nouveau enseignant..." en
-    // tête, comme "matiere_enseignant" dans class.html), ainsi que le cache
-    // partagé utilisé par les selects du jury de soutenance.
+    // le select Encadrant ainsi que le cache partagé utilisé par les selects
+    // du jury de soutenance.
     async function loadEnsFormOptions(valeurActuelle) {
       const select = document.getElementById("encadrement_encadrant");
       try {
         ensFormCache = await apiCallDirect("listEnsForm", {});
         ensFormCharge = true;
         majAlerteEnseignants();
-        select.innerHTML = `<option value="">----</option>` +
-          `<option value="__new__">+ Nouveau enseignant...</option>` +
-          (ensFormCache || [])
-            // On exclut les intervenants dont le seul rôle est "Coordinateur"
-            // (ils ne peuvent pas être assignés comme encadrant d'un module).
-            .filter((e) => (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Enseignant"))
-            .map((e) => {
-              const nom = nomCompletEns(e);
-              return `<option value="${escapeHtml(nom)}">${escapeHtml(nom)}</option>`;
-            })
-            .join("");
-        if (valeurActuelle) select.value = valeurActuelle;
+        rafraichirSelectEncadrants(valeurActuelle);
       } catch (err) {
         ensFormCache = [];
         select.innerHTML = `<option value="">Erreur de chargement</option>`;
@@ -1232,9 +1300,11 @@
       remplirSelectsEnseignants();
     }
 
-    function optionsEnseignantsHTML(selected) {
-      const list = (ensFormCache || []).filter((e) =>
-        (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Enseignant"));
+    function optionsEnseignantsHTML(selected, filtrerEtablissement) {
+      const list = filtrerEtablissement
+        ? ensFiltres("Enseignant", [...encadrantsUtilises(), selected].filter(Boolean))
+        : (ensFormCache || []).filter((e) =>
+            (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Enseignant"));
       return `<option value="">----</option>` + list.map((e) => {
         const nom = nomCompletEns(e);
         return `<option value="${escapeHtml(nom)}"${nom === selected ? " selected" : ""}>${escapeHtml(nom)}</option>`;
@@ -1246,8 +1316,19 @@
         const select = document.getElementById(id);
         if (!select) return;
         const courant = select.value;
-        select.innerHTML = optionsEnseignantsHTML(courant);
+        // Seul l'encadrant est filtré sur l'établissement de la classe ;
+        // président et rapporteur peuvent venir d'ailleurs.
+        select.innerHTML = optionsEnseignantsHTML(courant, id === "soutenance_encadrant");
       });
+    }
+
+    // Affiche / masque l'ajout rapide d'enseignant. Les champs masqués sont
+    // désactivés : sinon leurs "required" bloquent "Valider" sans message.
+    function afficherAjoutEnseignant(visible) {
+      const container = document.getElementById("ens_add_container");
+      if (!container) return;
+      container.hidden = !visible;
+      container.querySelectorAll("input, select").forEach((el) => { el.disabled = !visible; });
     }
 
     // Crée un enseignant depuis les champs d'ajout rapide de la modale
@@ -1295,7 +1376,8 @@
         "Coordonnées": coordonnees,
         "Banque": document.getElementById("ens_new_banque").value.trim(),
         "RIB": rib,
-        "Fonction": document.getElementById("ens_new_fonction").value.trim()
+        "Fonction": document.getElementById("ens_new_fonction").value.trim(),
+        "Etablissement": etablissementClasse()
       };
       try {
         await apiCallDirect("createEnsForm", { record });
@@ -1305,7 +1387,7 @@
           if (el) el.value = "";
         });
         document.getElementById("ens_new_role").value = "Enseignant";
-        document.getElementById("ens_add_container").hidden = true;
+        afficherAjoutEnseignant(false);
         return nomComplet;
       } catch (err) {
         alert(`Erreur lors de l'ajout de l'enseignant : ${err.message}`);
@@ -1525,7 +1607,7 @@
       const select = document.getElementById("intervenant_nom");
       if (!select) return;
       select.innerHTML = `<option value="">----</option>` +
-        `<option value="__new__">+ Nouveau intervenant...</option>` +
+        `<option value="__new__">+ Nouvel intervenant...</option>` +
         (ensFormCache || [])
           .filter((e) => (e["Rôle"] || "").split(";").map(r => r.trim()).includes("Coordinateur"))
           .map((e) => {
@@ -2039,22 +2121,38 @@
     // encadrant (base "ensform"). FI / Tutorat / Reg. classe / Reg. G2 /
     // Total % FI restent toujours vides (pas de suivi horaire en PFE).
     // Reg. G1 est déduit automatiquement du nombre d'étudiants du module
-    // (14h pour 1 étudiant, 28h à partir de 2, y compris 3 et plus), et
+    // (14h pour 1 étudiant, 28h pour 2, le maximum), et
     // Éval vaut toujours 1.
     // ------------------------------------------------------------
     function regG1PourEffectif(nbEtudiants) {
       return nbEtudiants === 1 ? 14 : 28;
     }
 
-    function optionsEtudiantsChecklistHTML(selection) {
-      const set = new Set(selection || []);
+    // Les étudiants déjà affectés à un autre module ne sont plus proposés.
+    // Le module en cours de modification garde les siens.
+    function optionsEtudiantsChecklistHTML(moduleCourant) {
+      const set = new Set(moduleCourant?.etudiants || []);
+      const pris = new Set(encadrements.filter((m) => m !== moduleCourant).flatMap((m) => m.etudiants || []));
       if (etudiants.length === 0) {
         return `<p class="inscrits_source_info">Aucun étudiant inscrit.</p>`;
       }
-      return etudiants.map((et) => {
+      const disponibles = etudiants.filter((et) => !pris.has(`${et.prenom || ""} ${et.nom || ""}`.trim()));
+      if (disponibles.length === 0) {
+        return `<p class="inscrits_source_info">Tous les étudiants sont déjà affectés à un module.</p>`;
+      }
+      return disponibles.map((et) => {
         const nom = `${et.prenom || ""} ${et.nom || ""}`.trim();
         return `<label class="print_check"><input type="checkbox" value="${escapeHtml(nom)}"${set.has(nom) ? " checked" : ""}> ${escapeHtml(nom)}</label>`;
       }).join("");
+    }
+
+    const MAX_ETUDIANTS_PAR_MODULE = 2;
+
+    // Maximum atteint : les cases non cochées sont désactivées.
+    function limiterEtudiantsModule() {
+      const boxes = Array.from(document.querySelectorAll('#encadrement_etudiants_list input[type="checkbox"]'));
+      const plein = boxes.filter((b) => b.checked).length >= MAX_ETUDIANTS_PAR_MODULE;
+      boxes.forEach((b) => { b.disabled = plein && !b.checked; });
     }
 
     function renderEncadrements() {
@@ -2097,9 +2195,10 @@
       document.getElementById("encadrement_index").value = enc ? index : "";
       document.getElementById("encadrement_code").value = enc?.code || "";
       document.getElementById("encadrement_matiere").value = enc?.matiere || "";
-      document.getElementById("encadrement_etudiants_list").innerHTML = optionsEtudiantsChecklistHTML(enc?.etudiants);
-      document.getElementById("encadrement_encadrant").value = enc?.encadrant || "";
-      document.getElementById("ens_add_container").hidden = true;
+      document.getElementById("encadrement_etudiants_list").innerHTML = optionsEtudiantsChecklistHTML(enc);
+      limiterEtudiantsModule();
+      rafraichirSelectEncadrants(enc?.encadrant || "");
+      afficherAjoutEnseignant(false);
       document.getElementById("encadrement_btn_supprimer").hidden = !enc;
       openFormModal("encadrement_modal", "encadrement_form");
     }
@@ -2116,6 +2215,10 @@
         ).map((cb) => cb.value);
         if (etudiantsSelectionnes.length === 0) {
           alert("Merci de sélectionner au moins un étudiant.");
+          return;
+        }
+        if (etudiantsSelectionnes.length > MAX_ETUDIANTS_PAR_MODULE) {
+          alert(`Un module peut être fait par ${MAX_ETUDIANTS_PAR_MODULE} étudiants au maximum.`);
           return;
         }
 
